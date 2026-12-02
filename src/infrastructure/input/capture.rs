@@ -1,6 +1,6 @@
 //! Capture is intercepted before macro processing. Hook-facing state uses only
 //! atomics: no channels, allocations, locks, repository calls or UI callbacks.
-use crate::application::ports::{
+use crate::core::ports::{
     CaptureError, CaptureOutcome, CaptureSession, InputBackend, KeyCaptureBackend,
 };
 use std::sync::{

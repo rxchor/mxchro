@@ -5,7 +5,7 @@ use super::action_motion::ActionMotion;
 use super::layout::{
     ACTION_PANEL_HEIGHT, ACTION_ROW_HEIGHT, ACTION_ROW_SPACING, ACTION_ROW_STRIDE, panel,
 };
-use crate::domain::types::Action;
+use crate::core::types::Action;
 use crate::view::i18n::{key_label, text};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{

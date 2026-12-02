@@ -1,7 +1,9 @@
 use super::*;
 use crate::{
-    application::ports::{CaptureError, CaptureOutcome, CaptureSession, KeyCaptureBackend},
-    view::ui::{components::app_select::AppSelectState, state::field_errors::EditorField},
+    core::ports::{CaptureError, CaptureOutcome, CaptureSession, KeyCaptureBackend},
+    view::ui::{
+        components::app_select::AppSelectState, pages::macro_editor::field_errors::EditorField,
+    },
 };
 use std::{sync::Arc, time::Instant};
 
@@ -30,17 +32,7 @@ impl MxchroApp {
         }
         match target {
             CaptureTarget::Editor(field) => {
-                let editor = self.editor.as_ref()?;
-                match field {
-                    EditorField::Trigger => Some(editor.trigger.clone()),
-                    EditorField::ActionKey => Some(editor.action_key.clone()),
-                    EditorField::Hotkey
-                        if editor.collection.read(cx).selected_value().is_none() =>
-                    {
-                        Some(editor.hotkey.clone())
-                    }
-                    _ => None,
-                }
+                self.editor.as_ref()?.read(cx).capture_select(*field, cx)
             }
             CaptureTarget::Collection(id) => {
                 if self.editor.is_some()
@@ -76,7 +68,7 @@ impl MxchroApp {
                     target,
                     started: Instant::now(),
                 });
-                self.sync_actions_disabled(cx);
+                self.sync_editor_interaction(cx);
             }
             Err(error) => self.notification_errors.push(text(match error {
                 CaptureError::Unavailable => "capture.unavailable",
@@ -95,7 +87,7 @@ impl MxchroApp {
             if let Some(backend) = &self.key_capture {
                 backend.cancel(active.session);
             }
-            self.sync_actions_disabled(cx);
+            self.sync_editor_interaction(cx);
         }
     }
 
@@ -128,8 +120,9 @@ impl MxchroApp {
                         select.update(cx, |select, cx| select.set_selected_value(&key, window, cx));
                         match target {
                             CaptureTarget::Editor(field) => {
-                                if let Some(editor) = &mut self.editor {
-                                    editor.errors.set(field, None);
+                                if let Some(editor) = &self.editor {
+                                    editor
+                                        .update(cx, |editor, cx| editor.set_error(field, None, cx));
                                 }
                             }
                             // Programmatic select updates are deliberately silent;

@@ -1,5 +1,5 @@
 use super::{action_count, macro_count, mode_label, text};
-use crate::domain::types::Mode;
+use crate::core::types::Mode;
 
 #[test]
 fn english_labels_counts_and_interpolation() {

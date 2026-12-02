@@ -1,9 +1,9 @@
-use app::application::{
+use app::core::{
     commands::{Command, CommandOutcome, macros::validate},
     error::CommandError,
     queries,
+    types::Action,
 };
-use app::domain::types::Action;
 use mxchro as app;
 mod support;
 use support::{Fixture, config};

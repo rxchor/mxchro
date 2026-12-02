@@ -1,6 +1,6 @@
 use super::*;
-use crate::application::error::CommandError;
-use crate::view::ui::state::field_errors::EditorField;
+use crate::core::error::CommandError;
+use crate::view::ui::pages::macro_editor::field_errors::field_for_save_error;
 use gpui_kit::component::{
     WindowExt,
     notification::{Notification, NotificationDelivery},
@@ -48,20 +48,6 @@ struct OperationError;
 struct OperationSuccess;
 struct CaptureListening;
 
-fn editor_field(error: &CommandError) -> Option<EditorField> {
-    match error {
-        CommandError::InvalidTriggerKey => Some(EditorField::Trigger),
-        CommandError::InvalidToggleHotkey
-        | CommandError::GroupedMacroHotkey
-        | CommandError::ToggleHotkeyInUse(_) => Some(EditorField::Hotkey),
-        CommandError::CollectionNotFound => Some(EditorField::Collection),
-        CommandError::NoActions | CommandError::InvalidActionKey(_) | CommandError::ZeroWait => {
-            Some(EditorField::Actions)
-        }
-        _ => None,
-    }
-}
-
 impl MxchroApp {
     pub(super) fn sync_capture_notification(
         &mut self,
@@ -107,17 +93,18 @@ impl MxchroApp {
         &mut self,
         operation: Option<PendingOperation>,
         error: CommandError,
+        cx: &mut App,
     ) {
-        let field = editor_field(&error);
+        let field = field_for_save_error(&error);
         let name_error = matches!(
             error,
             CommandError::CollectionNameRequired | CommandError::EmptyCollectionName
         );
         let message = backend_error::message(error);
         if operation == Some(PendingOperation::SaveMacro)
-            && let (Some(editor), Some(field)) = (&mut self.editor, field)
+            && let (Some(editor), Some(field)) = (&self.editor, field)
         {
-            editor.errors.set(field, Some(message));
+            editor.update(cx, |editor, cx| editor.set_error(field, Some(message), cx));
         } else if matches!(
             operation,
             Some(PendingOperation::CreateCollection | PendingOperation::RenameCollection)

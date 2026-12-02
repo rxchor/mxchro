@@ -1,5 +1,5 @@
 //! Unused settings channel for fixtures that exercise only macro operations.
-use mxchro::view::backend::settings::SettingsBus;
+use mxchro::adapters::settings::SettingsBus;
 use std::sync::mpsc;
 
 pub fn disconnected() -> SettingsBus {

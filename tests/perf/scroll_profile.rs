@@ -2,10 +2,9 @@
 //! backend, hooks or database. Measures draw work, not monitor FPS/GPU presentation.
 use gpui_kit::*;
 use mxchro::{
-    domain::types::Action,
-    view::ui::{
-        pages::macro_editor::{MacroEditorPage, actions_list::ActionsListEvent},
-        state::MacroDraft,
+    core::types::Action,
+    view::ui::pages::macro_editor::{
+        MacroEditorPage, actions_list::ActionsListEvent, draft::MacroDraft,
     },
 };
 use std::{

@@ -1,7 +1,7 @@
 use super::EventHandler;
 use super::pending_style::{ButtonPalette, PendingButtonExt};
 use super::toggle_hotkey::toggle_hotkey_tag;
-use crate::application::dto::MacroDTO;
+use crate::core::dto::MacroDTO;
 use crate::view::i18n::{self, action_count, mode_label, text};
 use gpui_kit::{
     base::Disableable,

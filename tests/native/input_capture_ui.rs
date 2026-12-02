@@ -3,20 +3,16 @@
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 use mxchro::{
-    application::{
+    adapters::{CommandBus, Update},
+    core::{
         commands::Command,
         dto::{CollectionDTO, MacroDTO, MacroEditDTO, SaveMacroDTO},
         ports::{CaptureError, CaptureOutcome, CaptureSession, KeyCaptureBackend},
         queries::{Query, Snapshot},
         request::Request,
+        types::{Action, Mode},
     },
-    domain::types::{Action, Mode},
-    view::{
-        assets::AppAssets,
-        backend::{CommandBus, Update},
-        i18n, theme,
-        ui::MxchroApp,
-    },
+    view::{assets::AppAssets, i18n, theme, ui::MxchroApp},
 };
 use std::{
     sync::{Arc, Mutex, mpsc},

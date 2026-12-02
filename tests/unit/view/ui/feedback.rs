@@ -1,7 +1,10 @@
-use super::{PendingOperation, editor_field};
+use super::PendingOperation;
 use crate::{
-    application::{commands::Command, error::CommandError, queries::Query},
-    view::{i18n::text, ui::state::field_errors::EditorField},
+    core::{commands::Command, error::CommandError, queries::Query},
+    view::{
+        i18n::text,
+        ui::pages::macro_editor::field_errors::{EditorField, FieldErrors, field_for_save_error},
+    },
 };
 
 #[test]
@@ -36,19 +39,19 @@ fn only_acknowledged_edit_operations_have_success_messages() {
 #[test]
 fn field_validation_is_distinct_from_operation_errors() {
     assert_eq!(
-        editor_field(&CommandError::InvalidTriggerKey),
+        field_for_save_error(&CommandError::InvalidTriggerKey),
         Some(EditorField::Trigger)
     );
     assert_eq!(
-        editor_field(&CommandError::InvalidToggleHotkey),
+        field_for_save_error(&CommandError::InvalidToggleHotkey),
         Some(EditorField::Hotkey)
     );
     assert_eq!(
-        editor_field(&CommandError::NoActions),
+        field_for_save_error(&CommandError::NoActions),
         Some(EditorField::Actions)
     );
-    assert_eq!(editor_field(&CommandError::OperationFailed), None);
-    let mut errors = crate::view::ui::state::field_errors::FieldErrors::default();
+    assert_eq!(field_for_save_error(&CommandError::OperationFailed), None);
+    let mut errors = FieldErrors::default();
     errors.set(EditorField::Mode, Some("mode".into()));
     errors.set(EditorField::Trigger, Some("trigger".into()));
     errors.set(EditorField::Mode, None);

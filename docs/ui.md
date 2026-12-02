@@ -9,17 +9,17 @@ This guide defines implementation rules; [usage](usage.md) describes interaction
 
 - Consume GPUI through `gpui_kit`, without direct internal-crate dependencies
   when the facade already provides the required API.
-- Prefer controlled `RenderOnce` components; reserve entities for state or
-  lifecycle requirements. Pages/components do not know `MxchroApp`, managers or
-  the backend: pass data and `EventHandler<E>` with typed events.
-- `view/ui/mod.rs` declares modules and exports `MxchroApp`. Root composition is
-  in `mxchro_app/mod.rs`; backend/home/editor/collection handlers are separated
-  by responsibility. Do not assemble dependencies or move handler logic into rendering.
-- `MxchroApp` owns state, applies events and calls `cx.notify()`. `MacroDraft`
-  retains editor state; `MacroFilter` owns filtering.
-- Shared controls belong in `components/`; page-specific pieces alongside their
-  page, such as `pages/macro_editor/`. Extract repeated logic with descriptive
-  names, rather than fragmenting renders without a real responsibility.
+- Prefer controlled `RenderOnce` components; reserve entities for retained
+  state or subscriptions. Pages and controls receive data and emit typed events
+  without importing `MxchroApp`, managers or transport.
+- `mxchro_app/` owns navigation, snapshots, request feedback, shared collection
+  workflows and window-wide effects. Keep dependency assembly in `bootstrap.rs`.
+- `pages/macro_editor/` owns `EditorSession`, its `MacroDraft`, its subscriptions
+  and form/action handlers. The session emits save, cancel and capture intents
+  to the app. Keep `MacroFilter` and list grouping in `pages/home/`; keep local
+  preference/save state in `pages/settings/`.
+- Shared controls belong in `components/`; shared collection drafts live in
+  `collections/`. Put page-specific state and controls alongside their page.
 - Reuse `AppCheckBox`, `AppInputField`, `AppSelect`, `AppNotice` and
   `AppConfirmDialog`. Keep empty/content dimensions consistent.
 - Use GPUI containers and scrolling, not literal CSS translations.

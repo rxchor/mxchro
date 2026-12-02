@@ -4,7 +4,7 @@ use super::{
 };
 use crate::view::{
     i18n::text,
-    ui::state::collection_name::{CollectionNameDraft, CollectionNameTarget},
+    ui::collections::name::{CollectionNameDraft, CollectionNameTarget},
 };
 use gpui_kit::{
     base::Disableable,

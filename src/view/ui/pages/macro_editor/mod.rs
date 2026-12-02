@@ -2,14 +2,17 @@ mod action_drag;
 pub mod action_form;
 mod action_motion;
 pub mod actions_list;
+pub mod draft;
+pub mod field_errors;
 mod layout;
 pub mod macro_form;
+mod session;
 
 use crate::view::i18n::text;
-use crate::view::ui::{components::EventHandler, state::MacroDraft};
-use crate::view::ui::{components::field_error::field_error, state::field_errors::EditorField};
+use crate::view::ui::components::{EventHandler, field_error::field_error};
 use action_form::{ActionForm, ActionFormEvent};
-use actions_list::ActionsListEvent;
+use draft::MacroDraft;
+use field_errors::EditorField;
 use gpui_kit::{
     base::Disableable,
     component::button::{Button, ButtonVariants},
@@ -18,10 +21,11 @@ use gpui_kit::{
 use macro_form::{MacroForm, MacroFormEvent};
 use std::rc::Rc;
 
+pub(in crate::view::ui) use session::{EditorIntent, EditorSession};
+
 pub enum EditorEvent {
     Form(MacroFormEvent),
     AddAction(ActionFormEvent),
-    Actions(ActionsListEvent),
     Save,
     Cancel,
 }

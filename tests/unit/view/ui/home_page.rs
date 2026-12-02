@@ -1,8 +1,6 @@
 use super::{group_macros, has_hotkey_issue, macro_card};
-use crate::application::dto::{
-    CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO, MacroDTO,
-};
-use crate::domain::types::Mode;
+use crate::core::dto::{CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO, MacroDTO};
+use crate::core::types::Mode;
 
 fn collection(id: &str, name: &str, order: i32) -> CollectionDTO {
     CollectionDTO {

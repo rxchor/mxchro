@@ -1,7 +1,7 @@
 //! Repository-port fake. No PoloDB, filesystem, hooks or OS input.
-use super::app::{
-    application::ports::{CollectionRepository, MacroRepository, Repositories},
-    domain::types::{Collection, Macro},
+use super::app::core::{
+    ports::{CollectionRepository, MacroRepository, Repositories},
+    types::{Collection, Macro},
 };
 use std::{
     collections::HashMap,

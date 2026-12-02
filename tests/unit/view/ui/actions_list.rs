@@ -1,5 +1,5 @@
 use super::action_presentation;
-use crate::domain::types::Action;
+use crate::core::types::Action;
 use gpui_kit::assets::IconName;
 
 #[test]

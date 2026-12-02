@@ -1,9 +1,9 @@
+use super::field_errors::{EditorField, FieldErrors};
 use super::layout::{ACTION_PANEL_HEIGHT, panel};
 use crate::view::i18n::text;
 use crate::view::ui::components::{
     AppInputField, AppSelect, EventHandler, app_select::AppSelectState,
 };
-use crate::view::ui::state::field_errors::{EditorField, FieldErrors};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     base::{Disableable, StyledExt},

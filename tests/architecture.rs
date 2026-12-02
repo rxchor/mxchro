@@ -63,7 +63,7 @@ impl<'ast> Visit<'ast> for Paths {
 }
 
 #[test]
-fn dependencies_point_inward_and_views_do_not_import_domain_entities() {
+fn dependencies_follow_the_core_and_adapter_boundaries() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for file in sources(&root.join("src")) {
         let relative = file
@@ -75,29 +75,58 @@ fn dependencies_point_inward_and_views_do_not_import_domain_entities() {
         let ast = syn::parse_file(&source).unwrap();
         let mut paths = Paths::default();
         paths.visit_file(&ast);
-        let banned: &[&str] = if relative.starts_with("src/domain/") {
+        let pure_rules = matches!(
+            relative.as_str(),
+            "src/core/types.rs" | "src/core/validation.rs"
+        );
+        let banned: &[&str] = if pure_rules {
             &[
-                "application",
+                "adapters",
+                "managers",
+                "persistence",
+                "ports",
                 "infrastructure",
                 "view",
                 "bootstrap",
                 "gpui_kit",
                 "polodb_core",
                 "windows",
+                "evdev",
             ]
-        } else if relative.starts_with("src/application/") {
+        } else if relative.starts_with("src/core/persistence/") {
             &[
+                "adapters",
+                "managers",
+                "infrastructure",
+                "view",
+                "bootstrap",
+                "gpui_kit",
+                "windows",
+                "evdev",
+            ]
+        } else if relative.starts_with("src/core/") || relative.starts_with("src/adapters/") {
+            &[
+                "persistence",
                 "infrastructure",
                 "view",
                 "bootstrap",
                 "gpui_kit",
                 "polodb_core",
                 "windows",
+                "evdev",
             ]
         } else if relative.starts_with("src/infrastructure/") {
-            &["view", "bootstrap", "gpui_kit"]
+            &["adapters", "persistence", "view", "bootstrap", "gpui_kit"]
         } else if relative.starts_with("src/view/") {
-            &["infrastructure", "bootstrap", "polodb_core", "windows"]
+            &[
+                "managers",
+                "persistence",
+                "infrastructure",
+                "bootstrap",
+                "polodb_core",
+                "windows",
+                "evdev",
+            ]
         } else {
             &[]
         };
@@ -110,10 +139,11 @@ fn dependencies_point_inward_and_views_do_not_import_domain_entities() {
                 "{relative} imports forbidden dependency {joined}"
             );
             assert!(
-                !joined.starts_with("crate::core::") && !joined.starts_with("crate::adapters::"),
-                "legacy layer in {relative}: {joined}"
+                !relative.starts_with("src/core/")
+                    || !path.iter().any(|segment| segment == "adapters"),
+                "core imported a transport adapter in {relative}: {joined}"
             );
-            if relative.starts_with("src/domain/") {
+            if pure_rules {
                 assert!(
                     !["std::fs", "std::env", "std::thread", "std::sync::mpsc"]
                         .iter()
@@ -121,7 +151,7 @@ fn dependencies_point_inward_and_views_do_not_import_domain_entities() {
                     "domain I/O: {relative}: {joined}"
                 );
             }
-            if relative.starts_with("src/view/") && path.iter().any(|segment| segment == "domain") {
+            if relative.starts_with("src/view/") && joined.contains("core::types") {
                 assert!(
                     matches!(path.last().map(String::as_str), Some("Action" | "Mode")),
                     "UI may import only explicit domain values, not entities or wildcards: {relative}: {joined}"
@@ -131,9 +161,9 @@ fn dependencies_point_inward_and_views_do_not_import_domain_entities() {
                 || relative.starts_with("src/view/ui/pages/")
             {
                 assert!(
-                    !joined.contains("application::engine")
-                        && !joined.contains("view::backend")
-                        && !joined.contains("mxchro_app"),
+                    !path
+                        .iter()
+                        .any(|segment| segment == "adapters" || segment == "mxchro_app"),
                     "controlled UI imported its coordinator/backend: {relative}: {joined}"
                 );
             }
@@ -152,8 +182,8 @@ fn dto_ownership_and_summary_payload_are_explicit() {
                 assert!(!matches!(name.as_str(), "MacroView" | "CollectionView"));
                 if name.ends_with("DTO") {
                     assert!(
-                        file.starts_with(root.join("src/application/dto")),
-                        "DTO outside application: {}",
+                        file.starts_with(root.join("src/core/dto")),
+                        "DTO outside core: {}",
                         file.display()
                     );
                 }
@@ -169,7 +199,7 @@ fn dto_ownership_and_summary_payload_are_explicit() {
             }
         }
     }
-    let snapshot = fs::read_to_string(root.join("src/application/queries.rs")).unwrap();
+    let snapshot = fs::read_to_string(root.join("src/core/queries.rs")).unwrap();
     assert!(snapshot.contains("Vec<MacroDTO>"));
     assert!(
         !snapshot.contains(".filter_map(|view|"),

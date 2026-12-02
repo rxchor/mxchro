@@ -1,5 +1,5 @@
 //! Owned, per-window Windows icons. Never alters class icons, EXEs or shortcuts.
-use crate::application::ports::{WindowIconBackend, WindowIconError};
+use crate::core::ports::{WindowIconBackend, WindowIconError};
 use resvg::{tiny_skia, usvg};
 use std::{ffi::c_void, marker::PhantomData, rc::Rc};
 use windows::Win32::{

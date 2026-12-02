@@ -1,15 +1,15 @@
 //! Real MxchroApp with controlled channels, no worker, DB, hooks or OS input.
 use gpui_kit::*;
 use mxchro::{
-    application::{
+    adapters::{CommandBus, Update},
+    core::{
         commands::Command,
         dto::{CollectionDTO, MacroDTO, MacroEditDTO},
         error::CommandError,
         queries::{Query, Snapshot},
         request::Request,
+        types::{Action, Mode},
     },
-    domain::types::{Action, Mode},
-    view::backend::{CommandBus, Update},
     view::ui::MxchroApp,
 };
 use std::{sync::mpsc, time::Duration};

@@ -14,7 +14,7 @@ use gpui_kit::{
     *,
 };
 use mxchro::{
-    domain::types::Action,
+    core::types::Action,
     view::{
         assets::AppAssets,
         i18n::{self, action_count, text},

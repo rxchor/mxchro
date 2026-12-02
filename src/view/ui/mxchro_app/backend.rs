@@ -2,10 +2,12 @@ use super::*;
 
 impl MxchroApp {
     pub(super) fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut snapshot_changed = false;
         loop {
             match self.command_bus.updates.try_recv() {
                 Ok(update) => {
                     self.data = update.snapshot;
+                    snapshot_changed = true;
                     self.sync_collection_hotkey = true;
                     self.ready = true;
                     let operation = if update.request_completed {
@@ -16,7 +18,7 @@ impl MxchroApp {
                         None
                     };
                     if let Some(error) = update.error {
-                        self.report_error(operation, error);
+                        self.report_error(operation, error, cx);
                     } else if let Some(operation) = operation {
                         if matches!(
                             operation,
@@ -30,8 +32,7 @@ impl MxchroApp {
                         }
                     }
                     if update.saved {
-                        self.editor = None;
-                        self.editor_field_subscriptions.clear();
+                        self.close_editor();
                     }
                     if let Some(editor) = update.editor {
                         self.open_editor(Some(editor), window, cx);
@@ -42,7 +43,7 @@ impl MxchroApp {
                         self.filter = MacroFilter::All;
                     }
                     self.reconcile_collection_name();
-                    self.sync_actions_disabled(cx);
+                    self.sync_editor_interaction(cx);
                     cx.notify();
                 }
                 Err(TryRecvError::Empty) => break,
@@ -54,12 +55,17 @@ impl MxchroApp {
                         self.pending = true;
                         self.toggle_pending = false;
                         self.sync_collection_hotkey = true;
-                        self.sync_actions_disabled(cx);
+                        self.sync_editor_interaction(cx);
                         cx.notify();
                     }
                     break;
                 }
             }
+        }
+        if snapshot_changed && let Some(editor) = &self.editor {
+            editor.update(cx, |editor, cx| {
+                editor.sync_catalog(&self.data.keys, &self.data.collections, window, cx)
+            });
         }
         self.poll_settings(cx);
         self.poll_capture(window, cx);
@@ -98,7 +104,7 @@ impl MxchroApp {
             self.pending = true;
             self.sync_collection_hotkey = true;
         }
-        self.sync_actions_disabled(cx);
+        self.sync_editor_interaction(cx);
         cx.notify();
     }
 }

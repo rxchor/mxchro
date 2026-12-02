@@ -1,5 +1,5 @@
 use crate::{
-    application::dto::{CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO},
+    core::dto::{CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO},
     view::i18n::text,
 };
 use gpui_kit::{base::StyledExt, component::ActiveTheme, *};

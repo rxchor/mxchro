@@ -1,5 +1,5 @@
 use super::MacroOption;
-use crate::{application::dto::MacroEditDTO, domain::types::Mode};
+use crate::core::{dto::MacroEditDTO, types::Mode};
 
 #[test]
 fn controlled_options_update_only_the_requested_flag() {

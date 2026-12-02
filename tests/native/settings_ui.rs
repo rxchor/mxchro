@@ -4,24 +4,20 @@ use gpui_kit::{
     *,
 };
 use mxchro::{
-    application::{
+    adapters::{
+        CommandBus, Update,
+        settings::{self, SettingsBus},
+    },
+    core::{
         commands::Command,
         dto::{AppSettingsDTO, LogoChoice, MacroDTO, MacroEditDTO, ThemeChoice},
+        persistence::settings::FileSettingsRepository,
         ports::{SettingsError, SettingsRepository},
         queries::{Query, Snapshot},
         request::Request,
+        types::{Action, Mode},
     },
-    domain::types::{Action, Mode},
-    infrastructure::settings::FileSettingsRepository,
-    view::{
-        assets::AppAssets,
-        backend::{
-            CommandBus, Update,
-            settings::{self, SettingsBus},
-        },
-        i18n, theme,
-        ui::MxchroApp,
-    },
+    view::{assets::AppAssets, i18n, theme, ui::MxchroApp},
 };
 use std::{
     fs,

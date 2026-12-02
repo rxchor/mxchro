@@ -2,7 +2,7 @@
 use super::actions_list::action_content;
 use super::layout::{ACTION_ROW_HEIGHT, ACTION_ROW_STRIDE};
 use crate::{
-    domain::types::Action,
+    core::types::Action,
     view::{i18n::text, ui::components::EventHandler},
 };
 use gpui_kit::{

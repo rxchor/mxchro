@@ -11,9 +11,10 @@ tests/
 ├── perf/                   Opt-in native scroll profiling and checks
 ├── native/                 Opt-in native selector, navigation and feedback interaction
 └── unit/
-    ├── application/        Engine and indexes (without PoloDB)
+    ├── adapters/           Command and settings workers
+    ├── core/               Engine/indexes and persistence
     ├── infrastructure/     Mapper/input (without hooks or real input injection)
-    └── view/               Backend, UI, assets, i18n and theme
+    └── view/               UI, error translation, assets, i18n and theme
 ```
 
 - `application.rs` is a Cargo integration target consuming the public `mxchro`
@@ -24,7 +25,7 @@ tests/
 - `src/` contains only test module declarations, not test bodies or fixtures.
 - `support/` is shared by integration/worker tests; each suite's `app` alias
   refers to the external library or the crate under test.
-- `unit/infrastructure/persistence_path.rs` checks settings/database shared
+- `unit/core/persistence_path.rs` checks settings/database shared
   defaults, APPDATA fallback, inherited overrides and the optional NSIS removal
   directory, without opening databases or changing environment variables.
 

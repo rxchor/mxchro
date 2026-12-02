@@ -6,7 +6,7 @@
 
 Mxchro is a native Windows application using Rust (edition 2024) and GPUI-KIT.
 Package, crate and executable: `mxchro`; root entity: `MxchroApp`.
-The original Tauri/React project (`../mxchro_tauri`) is a reference only unless
+The original Tauri/React project (`../mxchro-tauri`) is a reference only unless
 explicitly requested. Do not reintroduce Tauri, React, JavaScript, WebView2 or
 serialization to connect the UI and application. Node, npm and pnpm are not required.
 

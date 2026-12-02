@@ -56,7 +56,7 @@ Preserve `ignore_injected_keys` and these protections even when it is disabled:
 
 ## Actions and validation
 
-The type is `Action` in `domain/types.rs`, not `ActionConfig`:
+The type is `Action` in `src/core/types.rs`:
 
 ```rust
 pub enum Action {

@@ -23,7 +23,7 @@ fn bundles_action_icons_without_losing_default_component_assets() {
 #[test]
 fn logo_variants_share_the_svg_geometry_and_follow_the_selected_theme() {
     use crate::{
-        application::dto::{LogoChoice, ThemeChoice},
+        core::dto::{LogoChoice, ThemeChoice},
         view::{
             assets::{logo_path, logo_svg},
             theme,

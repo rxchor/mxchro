@@ -72,8 +72,7 @@ impl KeyMapper {
         key_mapper.insert("OEM_6_(?)".to_string(), VK_OEM_6.0);
         key_mapper.insert("OEM_7_(?)".to_string(), VK_OEM_7.0);
         key_mapper.insert("OEM_8_(?)".to_string(), VK_OEM_8.0);
-        
-        
+
         // Navigation
         key_mapper.insert("page_up".to_string(), VK_PRIOR.0);
         key_mapper.insert("page_down".to_string(), VK_NEXT.0);
@@ -141,7 +140,7 @@ impl KeyMapper {
     }
 }
 
-impl crate::application::ports::InputBackend for KeyMapper {
+impl crate::core::ports::InputBackend for KeyMapper {
     fn string_to_vk(&self, key: &str) -> Option<u16> {
         self.string_to_vk(key)
     }

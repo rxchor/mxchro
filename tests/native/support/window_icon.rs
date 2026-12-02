@@ -1,7 +1,7 @@
 //! Only inspects icons belonging to this fixture's own window.
 use gpui_kit::{AssetSource, Window};
 use mxchro::{
-    application::{
+    core::{
         dto::{LogoChoice, ThemeChoice},
         ports::{WindowIconBackend, WindowIconError},
     },

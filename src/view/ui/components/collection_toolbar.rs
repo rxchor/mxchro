@@ -2,9 +2,9 @@ use super::EventHandler;
 use super::app_select::{AppSelect, AppSelectState};
 use super::collection_name_popover::{CollectionNameEvent, CollectionNamePopover};
 use super::pending_style::{ButtonPalette, PendingButtonExt};
-use crate::application::dto::CollectionDTO;
+use crate::core::dto::CollectionDTO;
 use crate::view::i18n::text;
-use crate::view::ui::state::collection_name::{CollectionNameDraft, CollectionNameTarget};
+use crate::view::ui::collections::name::{CollectionNameDraft, CollectionNameTarget};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{base::Disableable, component::button::Button, *};
 

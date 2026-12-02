@@ -77,7 +77,7 @@ impl MxchroApp {
         self.confirmation_id = self.confirmation_id.wrapping_add(1);
         let id = self.confirmation_id;
         self.confirmation = Some(PendingConfirmation { id, target });
-        self.sync_actions_disabled(cx);
+        self.sync_editor_interaction(cx);
         AppConfirmDialog::new(title, message, label).open(
             Rc::new(
                 cx.listener(move |app, decision, _, cx| {
@@ -100,7 +100,7 @@ impl MxchroApp {
             return;
         }
         let pending = self.confirmation.take().expect("Matching confirmation");
-        self.sync_actions_disabled(cx);
+        self.sync_editor_interaction(cx);
         if decision == ConfirmDialogEvent::Confirm && self.can_delete(&pending.target) {
             match pending.target {
                 DeleteTarget::Macro(key) => self.send(Command::DeleteMacro(key), cx),
@@ -117,7 +117,7 @@ impl MxchroApp {
             .is_some_and(|pending| !self.can_delete(&pending.target))
         {
             self.confirmation = None;
-            self.sync_actions_disabled(cx);
+            self.sync_editor_interaction(cx);
             window.close_dialog(cx);
             cx.notify();
         }

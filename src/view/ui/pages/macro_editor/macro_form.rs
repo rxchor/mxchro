@@ -1,8 +1,8 @@
+use super::field_errors::{EditorField, FieldErrors};
 use super::layout::{field_column, panel};
 use crate::view::i18n::text;
-use crate::view::ui::state::field_errors::{EditorField, FieldErrors};
 use crate::{
-    application::dto::MacroEditDTO,
+    core::dto::MacroEditDTO,
     view::ui::components::{AppCheckBox, AppSelect, EventHandler, app_select::AppSelectState},
 };
 use gpui_kit::prelude::FluentBuilder;

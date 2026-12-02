@@ -46,9 +46,9 @@ be reimplemented, while part of the backend has already been reused.
   in seven sizes and embedded in the executable. ICO sizes and EXE extraction
   checked; taskbar/pinned appearance still needs manual review.
 - [x] Separate app, pages, reusable components and editable state.
-- [x] Documented modular monolith with Clean Architecture boundaries: `domain`,
-  `application`, `infrastructure`, `view`, with assembly only in `bootstrap.rs`.
-  Repositories injected through ports; PoloDB outside domain/application.
+- [x] Documented modular monolith with `core` (managers, ports and persistence),
+  `adapters`, `infrastructure` and `view`, with assembly in `bootstrap.rs`.
+  Repositories injected through ports; PoloDB isolated from rules and managers.
 - [x] Application-owned DTOs used by the UI: `MacroDTO`/`CollectionDTO` summaries,
   separate `MacroEditDTO` query and `SaveMacroDTO` input; list snapshots do not
   carry entire action sequences.
@@ -57,8 +57,8 @@ be reimplemented, while part of the backend has already been reused.
   transaction or reset-policy changes.
 - [x] Shared `AppCheckBox`, `AppInputField`, `AppSelect` and `AppNotice` controls.
 - [x] Rust command/update channels with the worker off the UI thread.
-- [x] Use cases in `application/commands/`, separate queries and typed errors;
-  `CommandBus` adapter dedicated to channels, worker and native assembly.
+- [x] Use cases in `core/commands/`, separate queries and typed errors;
+  `CommandBus` and the ordered worker in `adapters/`.
 - [x] Tests for dispatch, CRUD, validation, queries, worker ordering, errors,
   save outcomes and external refreshes, with fake input and exclusive temporary DBs.
 - [x] Centralize tests in `tests/`: application integration, shared fixtures and

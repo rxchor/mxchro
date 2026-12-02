@@ -2,18 +2,14 @@
 // A suite may use only a subset of the fixture; this never applies to production code.
 #![allow(dead_code)]
 
-use super::app::{
-    application::{
-        commands::{self, Command, CommandOutcome},
-        error::CommandError,
-    },
-    application::{
-        dto::SaveMacroDTO,
-        engine::{collections::CollectionManager, macros::MacroManager},
-        ports::InputBackend,
-    },
-    domain::types::{Action, Mode},
-    infrastructure::persistence::{CollectionRepository, MacroRepository, Persistence},
+use super::app::core::{
+    commands::{self, Command, CommandOutcome},
+    dto::SaveMacroDTO,
+    error::CommandError,
+    managers::{collection_manager::CollectionManager, macro_manager::MacroManager},
+    persistence::{CollectionRepository, MacroRepository, Persistence},
+    ports::InputBackend,
+    types::{Action, Mode},
 };
 use polodb_core::Database;
 use std::{

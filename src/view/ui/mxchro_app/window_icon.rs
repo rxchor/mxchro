@@ -1,12 +1,12 @@
 use super::*;
 use crate::{
-    application::ports::WindowIconError,
+    core::ports::WindowIconError,
     view::assets::{AppAssets, logo_path},
 };
 
 impl MxchroApp {
     pub(super) fn sync_window_icon(&mut self) {
-        let path = logo_path(self.settings.logo, self.settings.theme);
+        let path = logo_path(self.settings.current.logo, self.settings.current.theme);
         if self.window_icon_path == Some(path) {
             return;
         }

@@ -2,11 +2,10 @@
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::*;
 use mxchro::{
-    application::dto::CollectionDTO,
+    core::dto::CollectionDTO,
     view::ui::{
+        collections::hotkey::CollectionHotkeyDraft, collections::name::CollectionNameDraft,
         components::collection_toolbar::CollectionToolbar,
-        state::collection_hotkey::CollectionHotkeyDraft,
-        state::collection_name::CollectionNameDraft,
     },
 };
 use std::{rc::Rc, time::Duration};

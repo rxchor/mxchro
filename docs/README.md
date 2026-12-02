@@ -10,7 +10,9 @@ directory. Code paths in these guides are relative to the repository root.
 | Use macros, the editor, capture and collections | [Usage](usage.md) |
 | Understand layers, DTOs, commands and where to make changes | [Architecture](architecture.md) |
 | Change components, forms, notifications or dragging | [UI](ui.md) |
+| Reorganize the UI and backend around the original project structure | [Architecture reorganization plan](architecture-reorganization-plan.md) |
 | Change hooks, hotkeys, simulation or execution | [Engine and input](engine.md) |
+| Plan Linux support and input parity | [Linux implementation plan](linux-plan.md) |
 | Change paths, PoloDB, transactions, schema or reset | [Data and persistence](data.md) |
 | Change themes, logos, preferences or language | [Appearance and language](appearance.md) |
 | Review limitations and previous checks | [Validation](validation.md) |

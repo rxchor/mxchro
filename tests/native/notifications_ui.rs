@@ -1,20 +1,16 @@
 //! Real application with controlled acknowledgements; no backend, hooks or disk.
 use gpui_kit::{component::WindowExt, *};
 use mxchro::{
-    application::{
+    adapters::{CommandBus, Update},
+    core::{
         commands::Command,
         dto::{MacroDTO, MacroEditDTO},
         error::CommandError,
         queries::{Query, Snapshot},
         request::Request,
+        types::{Action, Mode},
     },
-    domain::types::{Action, Mode},
-    view::{
-        assets::AppAssets,
-        backend::{CommandBus, Update},
-        i18n, theme,
-        ui::MxchroApp,
-    },
+    view::{assets::AppAssets, i18n, theme, ui::MxchroApp},
 };
 use std::{sync::mpsc, time::Duration};
 #[path = "support/dialog.rs"]

@@ -35,8 +35,9 @@ manual review. ICO generation: [packaging](packaging.md).
 
 ## TOML preferences
 
-`AppSettingsDTO`, `ThemeChoice`, `LogoChoice` live in `application/dto/`;
-`SettingsRepository` in ports; private TOML in `infrastructure/settings.rs`.
+`AppSettingsDTO`, `ThemeChoice`, `LogoChoice` live in `core/dto/`;
+`SettingsRepository` in `core/ports/`; private TOML in
+`core/persistence/settings.rs`.
 Default: `%APPDATA%/mxchro-native/settings.toml`, or
 `./mxchro-native/settings.toml` without APPDATA or when it is empty. Never PoloDB.
 

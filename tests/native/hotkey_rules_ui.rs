@@ -1,17 +1,19 @@
 //! Native grouped-editor and warning checks. No backend, hooks, disk or OS input.
 use gpui_kit::*;
 use mxchro::{
-    application::dto::{
-        CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO, MacroEditDTO,
+    core::{
+        dto::{CollectionDTO, HotkeyIssueDTO, HotkeyIssueKind, HotkeyOwnerDTO, MacroEditDTO},
+        types::{Action, Mode},
     },
-    domain::types::{Action, Mode},
     view::{
         assets::AppAssets,
         i18n, theme,
         ui::{
             components::hotkey_warnings::HotkeyWarnings,
-            pages::macro_editor::macro_form::{MacroForm, MacroFormEvent},
-            state::macro_draft::MacroDraft,
+            pages::macro_editor::{
+                draft::MacroDraft,
+                macro_form::{MacroForm, MacroFormEvent},
+            },
         },
     },
 };

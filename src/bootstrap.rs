@@ -1,26 +1,21 @@
 //! Composition root: the only place that assembles production storage, engine,
 //! input hooks, ordered worker and the desktop interface.
 use crate::{
-    application::{
-        engine::Managers,
+    adapters::{
+        CommandBus,
+        settings::{self, SettingsBus},
+        worker,
+    },
+    core::{
+        managers::Managers,
+        persistence::{Persistence, settings::FileSettingsRepository},
         ports::{InputBackend, SettingsRepository, WindowIconBackend},
     },
     infrastructure::{
         input::{capture::WindowsKeyCapture, hook::Hook, mapper::KeyMapper},
-        persistence::Persistence,
-        settings::FileSettingsRepository,
         window_icon::WindowsWindowIcon,
     },
-    view::{
-        assets::AppAssets,
-        backend::{
-            CommandBus,
-            settings::{self, SettingsBus},
-            worker,
-        },
-        i18n, theme,
-        ui::MxchroApp,
-    },
+    view::{assets::AppAssets, i18n, theme, ui::MxchroApp},
 };
 use gpui_kit::*;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};

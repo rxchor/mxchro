@@ -1,3 +1,3 @@
-pub mod home_page;
+pub mod home;
 pub mod macro_editor;
-pub mod settings_page;
+pub mod settings;

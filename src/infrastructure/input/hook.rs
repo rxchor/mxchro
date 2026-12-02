@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::capture::WindowsKeyCapture;
-use crate::application::engine::macros::{MacroManager, ToggleTarget};
+use crate::core::managers::macro_manager::{MacroManager, ToggleTarget};
 
 struct HookContext {
     manager: Arc<MacroManager>,

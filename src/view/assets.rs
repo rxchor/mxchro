@@ -1,5 +1,5 @@
 //! Default GPUI-KIT assets plus action, drag-handle and input-recording icons.
-use crate::application::dto::{LogoChoice, ThemeChoice};
+use crate::core::dto::{LogoChoice, ThemeChoice};
 use crate::view::theme;
 use gpui_kit::{AssetSource, Result, SharedString};
 use std::borrow::Cow;

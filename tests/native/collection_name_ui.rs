@@ -1,16 +1,12 @@
 //! Real popovers and MxchroApp with fake responses; no storage/hooks/OS input.
 use gpui_kit::{component::WindowExt, *};
 use mxchro::{
-    application::{
+    adapters::{CommandBus, Update},
+    core::{
         commands::Command, dto::CollectionDTO, error::CommandError, queries::Snapshot,
         request::Request,
     },
-    view::{
-        assets::AppAssets,
-        backend::{CommandBus, Update},
-        i18n, theme,
-        ui::MxchroApp,
-    },
+    view::{assets::AppAssets, i18n, theme, ui::MxchroApp},
 };
 use std::{sync::mpsc, time::Duration};
 #[path = "support/dialog.rs"]

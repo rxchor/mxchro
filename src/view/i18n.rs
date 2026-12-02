@@ -1,6 +1,8 @@
 //! Presentation text only. Mapper names, domain values and user data are not translated.
-use crate::application::dto::{LogoChoice, ThemeChoice};
-use crate::domain::types::Mode;
+use crate::core::{
+    dto::{LogoChoice, ThemeChoice},
+    types::Mode,
+};
 
 pub fn theme_label(theme: ThemeChoice) -> String {
     text(match theme {

@@ -15,7 +15,7 @@ The database and preferences share a default directory but remain independent:
 ```
 
 Without APPDATA, or when it is empty: `./mxchro-native/`. The helper is
-`src/infrastructure/data_path.rs`; preferences are never stored in PoloDB.
+`src/core/persistence/data_path.rs`; preferences are never stored in PoloDB.
 `.env` is loaded optionally; see [`.env.example`](../.env.example).
 
 This does not move, import or delete existing data. The old `./macros.polodb`
@@ -35,7 +35,7 @@ path behavior are described under [appearance](appearance.md).
 ## Reset warning
 
 **Do not point at original storage without a backup.**
-`SCHEMA_VERSION` is in `src/infrastructure/persistence/mod.rs`. A missing, invalid
+`SCHEMA_VERSION` is in `src/core/persistence/mod.rs`. A missing, invalid
 or different version causes data deletion; some metadata read failures can also
 trigger it. `RESET_DB=true` or `1` forces a reset.
 
@@ -48,7 +48,7 @@ trigger it. `RESET_DB=true` or `1` forces a reset.
 
 ## Storage contracts
 
-- Only `infrastructure/persistence` knows PoloDB, BSON, schema and transactions.
+- Only `core/persistence` knows PoloDB, BSON, schema and transactions.
   Its documents are private, not DTOs or domain entities.
 - `MacroDocument` uses `trigger_key` as `_id`; `CollectionDocument` uses the collection ID.
 - Managers load data on startup and receive injected repositories. Use granular

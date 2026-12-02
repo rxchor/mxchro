@@ -1,9 +1,9 @@
 //! Native Mxchro application: framework-independent domain, Windows input and
 //! a GPUI-KIT frontend connected by ordered Rust commands.
 
-pub mod application;
+pub mod adapters;
 pub mod bootstrap;
-pub mod domain;
+pub mod core;
 pub mod infrastructure;
 pub mod view;
 

@@ -1,5 +1,5 @@
 use super::MacroFilter;
-use crate::{application::dto::MacroDTO, domain::types::Mode};
+use crate::core::{dto::MacroDTO, types::Mode};
 
 #[test]
 fn filters_preserve_all_uncategorized_and_collection_views() {

@@ -2,8 +2,8 @@ use super::EventHandler;
 use super::collection_name_popover::{CollectionNameEvent, CollectionNamePopover};
 use super::pending_style::{ButtonPalette, PendingButtonExt};
 use crate::view::i18n::text;
-use crate::view::ui::state::collection_name::{CollectionNameDraft, CollectionNameTarget};
-use crate::{application::dto::CollectionDTO, view::ui::state::MacroFilter};
+use crate::view::ui::collections::name::{CollectionNameDraft, CollectionNameTarget};
+use crate::{core::dto::CollectionDTO, view::ui::pages::home::MacroFilter};
 use gpui_kit::{
     base::{Disableable, Selectable},
     component::{ActiveTheme, Sizable, button::Button},

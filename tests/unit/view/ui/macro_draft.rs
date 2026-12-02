@@ -1,7 +1,9 @@
 use super::move_action;
 use super::{collection_options, mode_options, selected_mode};
-use crate::application::dto::CollectionDTO;
-use crate::domain::types::{Action, Mode};
+use crate::core::{
+    dto::CollectionDTO,
+    types::{Action, Mode},
+};
 
 #[test]
 fn arbitrary_moves_insert_instead_of_swapping_and_preserve_the_other_actions() {

@@ -1,5 +1,9 @@
 use crate::view::i18n::text;
 use crate::view::ui::{
+    collections::{
+        hotkey::CollectionHotkeyDraft,
+        name::{CollectionNameDraft, CollectionNameTarget},
+    },
     components::{
         collection_name_popover::CollectionNameEvent,
         collection_sidebar::{CollectionSidebar, SidebarEvent},
@@ -8,28 +12,21 @@ use crate::view::ui::{
         macro_card::MacroCardEvent,
     },
     pages::{
-        home_page::{HomeEvent, HomePage},
-        macro_editor::{
-            EditorEvent, MacroEditorPage, action_form::ActionFormEvent,
-            actions_list::ActionsListEvent, macro_form::MacroFormEvent,
-        },
-        settings_page::SettingsPage,
-    },
-    state::{
-        MacroDraft, MacroFilter,
-        collection_hotkey::CollectionHotkeyDraft,
-        collection_name::{CollectionNameDraft, CollectionNameTarget},
+        home::{HomeEvent, HomePage, MacroFilter},
+        macro_editor::{EditorIntent, EditorSession},
+        settings::{SettingsPage, SettingsState},
     },
 };
 use crate::{
-    application::{
+    adapters::{CommandBus, settings::SettingsBus},
+    core::{
         commands::Command,
-        dto::{AppSettingsDTO, MacroEditDTO},
+        dto::MacroEditDTO,
         ports::{CaptureSession, KeyCaptureBackend, WindowIconBackend},
         queries::{Query, Snapshot},
         request::Request,
     },
-    view::backend::{CommandBus, error as backend_error, settings::SettingsBus},
+    view::error as backend_error,
 };
 use gpui_kit::{
     component::{ActiveTheme, WindowExt, input::InputEvent, select::SelectEvent},
@@ -58,10 +55,8 @@ use feedback::PendingOperation;
 pub struct MxchroApp {
     command_bus: CommandBus,
     settings_bus: SettingsBus,
-    settings: AppSettingsDTO,
+    settings: SettingsState,
     settings_open: bool,
-    settings_pending: bool,
-    settings_error: Option<String>,
     window_icon: Option<Box<dyn WindowIconBackend>>,
     window_icon_path: Option<&'static str>,
     key_capture: Option<Arc<dyn KeyCaptureBackend>>,
@@ -69,10 +64,9 @@ pub struct MxchroApp {
     capture_notification: Option<CaptureSession>,
     data: Snapshot,
     filter: MacroFilter,
-    editor: Option<MacroDraft>,
+    editor: Option<Entity<EditorSession>>,
     collection_name: CollectionNameDraft,
     _collection_name_subscription: Subscription,
-    editor_field_subscriptions: Vec<Subscription>,
     collection_hotkey: Option<CollectionHotkeyDraft>,
     collection_hotkey_subscription: Option<Subscription>,
     sync_collection_hotkey: bool,
@@ -95,9 +89,9 @@ impl MxchroApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = settings_bus.initial;
-        crate::view::theme::apply(settings.theme, cx);
-        let settings_error = settings_bus.load_error.map(settings::settings_error);
+        let settings = SettingsState::new(settings_bus.initial, settings_bus.load_error);
+        crate::view::theme::apply(settings.current.theme, cx);
+        let notification_errors = settings.error.clone().into_iter().collect();
         cx.observe_window_activation(window, |this, window, cx| {
             if !window.is_window_active() && this.capture.is_some() {
                 this.cancel_capture(cx);
@@ -147,8 +141,6 @@ impl MxchroApp {
             settings_bus,
             settings,
             settings_open: false,
-            settings_pending: false,
-            settings_error: settings_error.clone(),
             window_icon,
             window_icon_path: None,
             key_capture: None,
@@ -159,11 +151,10 @@ impl MxchroApp {
             editor: None,
             collection_name,
             _collection_name_subscription: collection_name_subscription,
-            editor_field_subscriptions: Vec::new(),
             collection_hotkey: None,
             collection_hotkey_subscription: None,
             sync_collection_hotkey: true,
-            notification_errors: settings_error.into_iter().collect(),
+            notification_errors,
             pending_operation: None,
             backend_stopped_reported: false,
             pending: false,
@@ -181,15 +172,15 @@ impl MxchroApp {
 impl Render for MxchroApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_collection_selector(window, cx);
-        if let Some(draft) = &mut self.editor {
-            draft.sync_collections(&self.data.collections, window, cx);
-        }
         let sidebar = CollectionSidebar {
             collections: self.data.collections.clone(),
             selected: (!self.settings_open && self.editor.is_none()).then(|| self.filter.clone()),
             name_form: self.collection_name.clone(),
             settings_open: self.settings_open,
-            logo: crate::view::assets::logo_path(self.settings.logo, self.settings.theme),
+            logo: crate::view::assets::logo_path(
+                self.settings.current.logo,
+                self.settings.current.theme,
+            ),
             disabled: self.pending
                 || !self.ready
                 || self.capture.is_some()
@@ -219,23 +210,15 @@ impl Render for MxchroApp {
         }
         if self.settings_open {
             main = main.child(SettingsPage {
-                settings: self.settings,
-                pending: self.settings_pending,
-                error: self.settings_error.clone(),
+                settings: self.settings.current,
+                pending: self.settings.pending,
+                error: self.settings.error.clone(),
                 on_action: Rc::new(
                     cx.listener(|this, event, _, cx| this.handle_settings(event, cx)),
                 ),
             });
-        } else if let Some(draft) = &self.editor {
-            main = main.child(MacroEditorPage {
-                draft: draft.clone(),
-                pending: self.pending,
-                interaction_locked: self.capture.is_some() || self.confirmation.is_some(),
-                capture_enabled: self.key_capture.is_some(),
-                on_action: Rc::new(
-                    cx.listener(|this, event, window, cx| this.handle_editor(event, window, cx)),
-                ),
-            });
+        } else if let Some(editor) = &self.editor {
+            main = main.child(editor.clone());
         } else {
             main = main.child(HomePage {
                 hotkey_issues: self.data.hotkey_issues.clone(),

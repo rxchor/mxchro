@@ -1,7 +1,7 @@
 //! Central Mxchro palette. Hexadecimal RGB colors (0xRRGGBB).
 //! Three explicit dark palettes; switching synchronizes GPUI-KIT and Base tokens.
 
-use crate::application::dto::ThemeChoice;
+use crate::core::dto::ThemeChoice;
 
 use gpui_kit::{
     App, Hsla,
