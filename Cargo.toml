@@ -1,6 +1,6 @@
 [package]
 name = "mxchro"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 
 [[example]]
@@ -55,10 +55,10 @@ path = "tests/native/grid_layout_ui.rs"
 before-packaging-command = "cargo build --release"
 
 [package.metadata.packager.nsis]
-appdata-paths = ["$APPDATA/mxchro-native"]
+appdata-paths = ["$APPDATA/mxchro"]
 
 [dependencies]
-gpui-kit = "0.10.0"
+gpui-kit = "0.12.0"
 rust-i18n = "4.2.4"
 serde = { version = "1", features = ["derive"] }
 indexmap = "2.11.4"

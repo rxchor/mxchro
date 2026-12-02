@@ -32,7 +32,7 @@ pub(super) fn xdg_directory(value: Option<PathBuf>, fallback: impl FnOnce() -> P
     value
         .filter(|path| path.is_absolute())
         .unwrap_or_else(fallback)
-        .join("mxchro-native")
+        .join("mxchro")
 }
 
 #[cfg(any(not(target_os = "linux"), test))]
@@ -41,5 +41,5 @@ pub(super) fn windows_directory(appdata: Option<&OsStr>) -> PathBuf {
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("mxchro-native")
+        .join("mxchro")
 }

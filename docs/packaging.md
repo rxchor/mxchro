@@ -27,7 +27,7 @@ Do not use the user's real database.
 
 ## Uninstallation and data
 
-`Cargo.toml` declares only `$APPDATA/mxchro-native` in `appdata-paths`.
+`Cargo.toml` declares only `$APPDATA/mxchro` in `appdata-paths`.
 The uninstaller offers to remove this directory through a checkbox that is
 unchecked by default. If selected, it removes the preferences and database inside.
 

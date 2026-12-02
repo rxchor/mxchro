@@ -35,8 +35,8 @@ be reimplemented, while part of the backend has already been reused.
 - [x] Choose the preferences file with `MXCHRO_SETTINGS_PATH` (environment or `.env`),
   absolute/relative paths and empty-value fallback, without migrating the old file
   or changing macro storage paths.
-- [x] Unify settings/database defaults under `%APPDATA%/mxchro-native/` (fallback
-  `./mxchro-native/`) with a shared infrastructure helper. Preserve overrides and
+- [x] Unify settings/database defaults under `%APPDATA%/mxchro/` (fallback
+  `./mxchro/`) with a shared infrastructure helper. Preserve overrides and
   inherited layouts without moving/deleting old data.
 - [x] Declare the default directory in cargo-packager/NSIS `appdata-paths` for
   optional settings/database removal, unchecked by default.

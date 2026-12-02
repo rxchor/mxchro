@@ -40,8 +40,8 @@ association. The in-app logo still follows the selected preference.
 `AppSettingsDTO`, `ThemeChoice`, `LogoChoice` live in `core/dto/`;
 `SettingsRepository` in `core/ports/`; private TOML in
 `core/persistence/settings.rs`.
-Default: `%APPDATA%/mxchro-native/settings.toml`, or
-`./mxchro-native/settings.toml` without APPDATA or when it is empty. Never PoloDB.
+Default: `%APPDATA%/mxchro/settings.toml`, or
+`./mxchro/settings.toml` without APPDATA or when it is empty. Never PoloDB.
 
 ```powershell
 $env:MXCHRO_SETTINGS_PATH = "D:\Mxchro\settings.toml"

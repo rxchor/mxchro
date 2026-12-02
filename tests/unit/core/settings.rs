@@ -25,7 +25,7 @@ fn configured_path_overrides_appdata_and_preserves_absolute_and_relative_paths()
 fn absent_or_empty_overrides_keep_the_existing_default_path() {
     let appdata = OsStr::new(r"C:\Users\example\AppData\Roaming");
     let expected = PathBuf::from(appdata)
-        .join("mxchro-native")
+        .join("mxchro")
         .join("settings.toml");
     let directory = || super::super::data_path::windows_directory(Some(appdata));
     assert_eq!(super::resolve_path(None, directory), expected);
@@ -37,7 +37,7 @@ fn absent_or_empty_overrides_keep_the_existing_default_path() {
         assert_eq!(
             super::resolve_path(None, || super::super::data_path::windows_directory(appdata)),
             PathBuf::from(".")
-                .join("mxchro-native")
+                .join("mxchro")
                 .join("settings.toml")
         );
     }

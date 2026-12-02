@@ -25,7 +25,7 @@ On Linux, see [device selection, permissions and build instructions](docs/linux.
 
 ## Data and safety
 
-Windows uses `%APPDATA%/mxchro-native/`, or `./mxchro-native/` without APPDATA.
+Windows uses `%APPDATA%/mxchro/`, or `./mxchro/` without APPDATA.
 Linux uses the XDG data and config directories. Data from the original project is not imported.
 **The inherited schema reset can delete data**: read
 [paths, overrides and precautions](docs/data.md) before using an existing database.
