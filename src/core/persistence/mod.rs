@@ -46,8 +46,9 @@ impl Persistence {
 
     fn get_db_path() -> PathBuf {
         let configured = std::env::var("MACROS_FILE_PATH").ok();
-        let appdata = std::env::var_os("APPDATA");
-        let path = resolve_path(configured.as_deref().map(OsStr::new), appdata.as_deref());
+        let path = resolve_path(configured.as_deref().map(OsStr::new), || {
+            data_path::configured_directory(data_path::Location::Data)
+        });
         std::fs::create_dir_all(path.parent().expect("Database path must have a parent"))
             .expect("Failed to create Mxchro data directory");
         path
@@ -114,13 +115,16 @@ impl Persistence {
     }
 }
 
-fn resolve_path(configured: Option<&OsStr>, appdata: Option<&OsStr>) -> PathBuf {
+fn resolve_path(
+    configured: Option<&OsStr>,
+    default_directory: impl FnOnce() -> PathBuf,
+) -> PathBuf {
     if let Some(path) = configured {
         return PathBuf::from(path)
             .with_extension("polodb")
             .join("macros.polodb");
     }
-    data_path::default_directory(appdata).join("macros.polodb")
+    default_directory().join("macros.polodb")
 }
 
 #[cfg(test)]

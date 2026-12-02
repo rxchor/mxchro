@@ -36,6 +36,7 @@ pub struct MacroEditorPage {
     pub pending: bool,
     pub interaction_locked: bool,
     pub capture_enabled: bool,
+    pub passive_input: bool,
     pub on_action: EventHandler<EditorEvent>,
 }
 
@@ -99,6 +100,7 @@ impl RenderOnce for MacroEditorPage {
                 collection: self.draft.collection,
                 disabled: self.pending || self.interaction_locked,
                 capture_enabled: self.capture_enabled,
+                passive_input: self.passive_input,
                 on_action: Rc::new(move |event, window, cx| {
                     form(&EditorEvent::Form(event.clone()), window, cx)
                 }),

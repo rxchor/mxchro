@@ -20,6 +20,7 @@ mod settings_bus;
 
 fn snapshot() -> Snapshot {
     Snapshot {
+        unsupported_macros: Vec::new(),
         hotkey_issues: Vec::new(),
         macros: vec![MacroDTO {
             trigger_key: "F6".into(),

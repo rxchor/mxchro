@@ -64,7 +64,7 @@ src/
     queries.rs                    Snapshot and editing query
     request.rs                    Command/Query in one ordered queue
   infrastructure/
-    input/                        Windows mapper, hooks, capture and simulation
+    input/                        Windows hooks and Linux evdev/uinput
     window_icon.rs                Window icon adapter
   adapters/                       Channels and background workers
   view/

@@ -13,7 +13,9 @@ fn configured_path_overrides_appdata_and_preserves_absolute_and_relative_paths()
         "custom.conf",
     ] {
         assert_eq!(
-            super::resolve_path(Some(OsStr::new(configured)), appdata),
+            super::resolve_path(Some(OsStr::new(configured)), || {
+                super::super::data_path::windows_directory(appdata)
+            }),
             PathBuf::from(configured)
         );
     }
@@ -25,14 +27,15 @@ fn absent_or_empty_overrides_keep_the_existing_default_path() {
     let expected = PathBuf::from(appdata)
         .join("mxchro-native")
         .join("settings.toml");
-    assert_eq!(super::resolve_path(None, Some(appdata)), expected);
+    let directory = || super::super::data_path::windows_directory(Some(appdata));
+    assert_eq!(super::resolve_path(None, directory), expected);
     assert_eq!(
-        super::resolve_path(Some(OsStr::new("")), Some(appdata)),
+        super::resolve_path(Some(OsStr::new("")), directory),
         expected
     );
     for appdata in [None, Some(OsStr::new(""))] {
         assert_eq!(
-            super::resolve_path(None, appdata),
+            super::resolve_path(None, || super::super::data_path::windows_directory(appdata)),
             PathBuf::from(".")
                 .join("mxchro-native")
                 .join("settings.toml")

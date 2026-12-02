@@ -2,6 +2,13 @@ use super::*;
 
 impl MxchroApp {
     pub(super) fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(status) = &self.passive_input {
+            let status = *status.lock().unwrap();
+            if self.input_status != status {
+                self.input_status = status;
+                cx.notify();
+            }
+        }
         let mut snapshot_changed = false;
         loop {
             match self.command_bus.updates.try_recv() {

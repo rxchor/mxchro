@@ -2,6 +2,7 @@ use super::{commands::Command, queries::Query};
 
 /// Both kinds use one ordered queue without making queries into write commands.
 pub enum Request {
+    Shutdown,
     Command(Command),
     Query(Query),
 }

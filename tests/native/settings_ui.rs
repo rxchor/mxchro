@@ -28,6 +28,7 @@ use std::{
     },
     time::Duration,
 };
+#[cfg(windows)]
 #[path = "support/window_icon.rs"]
 mod window_icon;
 
@@ -55,6 +56,7 @@ impl SettingsRepository for ControlledRepository {
 
 fn snapshot() -> Snapshot {
     Snapshot {
+        unsupported_macros: Vec::new(),
         hotkey_issues: Vec::new(),
         macros: vec![MacroDTO {
             trigger_key: "F6".into(),
@@ -178,15 +180,21 @@ fn main() {
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(20.), px(20.)), size: size(px(1160.), px(780.)) })),
             ..Default::default()
         }, cx, |window, cx| {
-            let icon = window_icon::backend(window);
-            cx.new(|cx| MxchroApp::new(CommandBus { requests: commands, updates: receiver }, bus, Some(icon), window, cx))
+            #[cfg(windows)]
+            let icon = Some(window_icon::backend(window));
+            #[cfg(not(windows))]
+            let icon = None;
+            cx.new(|cx| MxchroApp::new(CommandBus { requests: commands, updates: receiver }, bus, icon, window, cx))
         }).unwrap();
         macro_updates.send(Update { request_completed: false, snapshot: snapshot(), error: None, saved: false, editor: None }).unwrap();
         cx.spawn(async move |cx| {
             settle(cx).await;
-            cx.update_window(handle, |_, window, _| window_icon::check_failure_and_restore(window)).unwrap();
-            let monochrome_icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
-            let monochrome_digest = window_icon::digests(monochrome_icons);
+            #[cfg(windows)]
+            let (monochrome_icons, monochrome_digest) = {
+                cx.update_window(handle, |_, window, _| window_icon::check_failure_and_restore(window)).unwrap();
+                let icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
+                (icons, window_icon::digests(icons))
+            };
             click(handle, 947., 230., cx);
             assert!(matches!(macro_requests.try_recv(), Ok(Request::Query(Query::EditMacro(_)))));
             macro_updates.send(Update {
@@ -201,10 +209,14 @@ fn main() {
             click(handle, 716., 284., cx);
             settle(cx).await;
             assert_theme(ThemeChoice::Catppuccin, cx);
-            let mut previous_icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
-            let catppuccin_digest = window_icon::digests(previous_icons);
-            assert_ne!(catppuccin_digest, monochrome_digest);
-            window_icon::assert_released(monochrome_icons);
+            #[cfg(windows)]
+            let (mut previous_icons, catppuccin_digest) = {
+                let icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
+                let digest = window_icon::digests(icons);
+                assert_ne!(digest, monochrome_digest);
+                window_icon::assert_released(monochrome_icons);
+                (icons, digest)
+            };
             assert!(saved.try_recv().is_err(), "failed preference write reported success");
             assert_eq!(cx.update_window(handle, |_, window, cx| window.notifications(cx).len()).unwrap(), 1);
             fail.store(false, Ordering::Release);
@@ -215,6 +227,7 @@ fn main() {
             cx.update_window(handle, |_, window, cx| window.clear_notifications(cx)).unwrap();
             settle(cx).await;
 
+            #[cfg(windows)]
             let mut previous_path = mxchro::view::assets::logo_path(LogoChoice::FollowTheme, ThemeChoice::Catppuccin);
             for (x, y, expected) in [
                 (496., 511., AppSettingsDTO { theme: ThemeChoice::Catppuccin, logo: LogoChoice::Monochrome }),
@@ -231,19 +244,22 @@ fn main() {
                 let received = saved.try_recv();
                 assert_eq!(received.unwrap_or_else(|error| panic!("settings choice missed at {x}/{y}: {error}")), expected);
                 assert_theme(expected.theme, cx);
-                let icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
-                let path = mxchro::view::assets::logo_path(expected.logo, expected.theme);
-                if path == previous_path {
-                    assert_eq!(icons, previous_icons, "fixed logo was regenerated on a theme-only change");
-                } else {
-                    assert_ne!(icons, previous_icons);
-                    window_icon::assert_released(previous_icons);
+                #[cfg(windows)]
+                {
+                    let icons = cx.update_window(handle, |_, window, _| window_icon::handles(window)).unwrap();
+                    let path = mxchro::view::assets::logo_path(expected.logo, expected.theme);
+                    if path == previous_path {
+                        assert_eq!(icons, previous_icons, "fixed logo was regenerated on a theme-only change");
+                    } else {
+                        assert_ne!(icons, previous_icons);
+                        window_icon::assert_released(previous_icons);
+                    }
+                    let digest = window_icon::digests(icons);
+                    if path.ends_with("monochrome.svg") { assert_eq!(digest, monochrome_digest); }
+                    if path.ends_with("catppuccin.svg") { assert_eq!(digest, catppuccin_digest); }
+                    previous_icons = icons;
+                    previous_path = path;
                 }
-                let digest = window_icon::digests(icons);
-                if path.ends_with("monochrome.svg") { assert_eq!(digest, monochrome_digest); }
-                if path.ends_with("catppuccin.svg") { assert_eq!(digest, catppuccin_digest); }
-                previous_icons = icons;
-                previous_path = path;
                 assert!(macro_requests.try_recv().is_err(), "appearance changes touched the macro backend");
             }
             click(handle, 1100., 40., cx); // Back to the retained editor.
@@ -253,7 +269,9 @@ fn main() {
             let Ok(Request::Command(Command::SaveMacro { config, .. })) = macro_requests.try_recv() else { panic!("settings did not return to the editor"); };
             assert_eq!(config.trigger_key, "F6");
             assert!(matches!(config.actions.as_slice(), [Action::Wait { duration_ms: 123 }]));
-            println!("Native settings passed: live palettes/tokens, four logo choices, Windows small/large icon pixels, fixed/follow behavior, icon ownership/restore, isolated persistence/retry and retained macro draft.");
+            #[cfg(windows)]
+            println!("Windows icon checks passed: pixels, fixed/follow behavior and ownership/restore.");
+            println!("Native settings passed: live palettes/tokens, four logo choices, isolated persistence/retry and retained macro draft.");
             cx.update(|cx| cx.quit());
         }).detach();
     });

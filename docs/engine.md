@@ -1,4 +1,4 @@
-# Engine, concurrency and Windows input
+# Engine, concurrency and native input
 
 [Index](README.md) · [Architecture](architecture.md) · [Data](data.md)
 
@@ -10,7 +10,7 @@ Read before changing the engine, hotkeys, hooks, mapper, capture or simulator.
 UI event → MxchroApp → CommandBus → worker → use cases → managers/repositories
   → Update { snapshot, error, saved } → UI
 
-Windows input → capture (if active) → process_key_event
+Native input → capture (if active) → process_key_event
   → toggle_request → bounded queue → persistent worker → apply_toggle
   → dirty → queries → UI
 ```
@@ -41,10 +41,16 @@ All modes use one execution thread per enabled macro and a condvar.
 - Call `stop_repeat_thread()` before removing an instance.
 - Refresh input/hotkey indexes when creating, editing, enabling, deleting or clearing.
 
-Long waits are not yet immediately cancelable, and releasing held keys when
-stopping sequences still needs improvement. Do not promise instant stopping.
+On Linux, waits can be interrupted when a sequence stops. The adapter tracks
+held keys per macro on its virtual devices and releases them when their last
+owner stops, or when input pauses. On Windows, the current sequence still
+finishes with its explicit press/release actions when stopped.
 
 ## Blocking and self-interference
+
+Linux uses a passive evdev listener with separate uinput devices for output.
+It excludes its own virtual devices from the sources, so macro output does not
+re-enter the engine. Physical events still reach the desktop. See [Linux setup](linux.md).
 
 `block_original_event` blocks only **non-injected** events of enabled macros.
 Blocking injected events would prevent actions from reaching the target application.

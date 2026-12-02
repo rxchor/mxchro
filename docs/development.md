@@ -4,14 +4,15 @@
 
 ## Environment and scope
 
-Mxchro is a native Windows application using Rust (edition 2024) and GPUI-KIT.
+Mxchro is a native Windows and Linux application using Rust (edition 2024) and GPUI-KIT.
 Package, crate and executable: `mxchro`; root entity: `MxchroApp`.
 The original Tauri/React project (`../mxchro-tauri`) is a reference only unless
 explicitly requested. Do not reintroduce Tauri, React, JavaScript, WebView2 or
 serialization to connect the UI and application. Node, npm and pnpm are not required.
 
-Requires Rust, Windows/MSVC build tools and the C++/LLVM environment needed by
-the native RocksDB/PoloDB bindings. Work in this repository; do not rename
+Requires Rust and the C++/LLVM environment needed by the native RocksDB/PoloDB
+bindings. Use MSVC on Windows and see [Linux setup](linux.md) for GPUI dependencies.
+Work in this repository; do not rename
 directories or move data by inference. Preserve explicit paths even if their
 names refer to an older project layout.
 

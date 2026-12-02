@@ -14,18 +14,23 @@ use crate::core::{
     ports::{InputBackend, Repositories},
     types::{Action, Collection, Macro, Mode},
 };
-type ActionCallback = Arc<dyn Fn() + Send + Sync + 'static>;
+enum Step {
+    Wait(Duration),
+    Key { code: u16, press: bool },
+}
 
 pub struct RepeatState {
     pub active: bool,
     pub should_stop: bool,
     pub is_executing: bool, // For Mode::Once: whether the action is executing.
+    generation: u64,
 }
 
 pub struct MacroInstance {
     pub trigger_key: u16,
     pub mode: Mode,
-    pub action: ActionCallback,
+    steps: Option<Arc<[Step]>>,
+    output: Arc<dyn InputBackend>,
     pub actions_config: Vec<Action>, // Original actions retained for editing.
     pub block_original_event: bool,
     pub ignore_injected_keys: bool,
@@ -76,6 +81,7 @@ pub struct MacroManager {
     toggle_hotkeys: Arc<RwLock<HashMap<u16, ToggleTarget>>>,
     key_mapper: Arc<dyn InputBackend>,
     repositories: Arc<Repositories>,
+    unmapped_triggers: RwLock<Vec<String>>,
 }
 
 impl MacroManager {
@@ -94,6 +100,7 @@ impl MacroManager {
             toggle_hotkeys,
             key_mapper,
             repositories,
+            unmapped_triggers: RwLock::new(Vec::new()),
         };
 
         manager.load_macros();
@@ -195,15 +202,15 @@ impl MacroManager {
             .key_mapper
             .string_to_vk(&macro_entity.trigger_key)
             .unwrap();
-        let actions = self.build_actions(&macro_entity.actions);
-        let actions_count = actions.len();
-        let combined_action = self.combine_actions(actions);
+        let steps = self.build_steps(&macro_entity.actions);
+        let executable = steps.as_ref().is_some_and(|steps| !steps.is_empty());
 
         let repeat_state = Arc::new((
             Mutex::new(RepeatState {
                 active: false,
                 should_stop: false,
                 is_executing: false,
+                generation: 0,
             }),
             Condvar::new(),
         ));
@@ -211,15 +218,16 @@ impl MacroManager {
         MacroInstance {
             trigger_key: vk,
             mode: macro_entity.mode.clone(),
-            action: combined_action,
+            steps,
+            output: Arc::clone(&self.key_mapper),
             actions_config: macro_entity.actions.clone(),
             block_original_event: macro_entity.block_original_event,
             ignore_injected_keys: macro_entity.ignore_injected_keys,
             enabled: macro_entity.enabled,
-            input_enabled: Arc::new(AtomicBool::new(macro_entity.enabled)),
+            input_enabled: Arc::new(AtomicBool::new(macro_entity.enabled && executable)),
             collection_id: macro_entity.collection_id.clone(),
             toggle_hotkey_config: macro_entity.toggle_enabled_hotkey.clone(),
-            actions_count,
+            actions_count: macro_entity.actions.len(),
             repeat_state,
             thread_handle: Arc::new(Mutex::new(None)),
         }
@@ -700,39 +708,32 @@ impl MacroManager {
         Some(ToggleEvent { target, enabled })
     }
 
-    fn build_actions(&self, events: &[Action]) -> Vec<ActionCallback> {
+    fn build_steps(&self, events: &[Action]) -> Option<Arc<[Step]>> {
         events
             .iter()
-            .filter_map(|event| match event {
+            .map(|event| match event {
                 Action::Wait { duration_ms } => {
-                    let duration = *duration_ms;
-                    Some(Arc::new(move || {
-                        std::thread::sleep(Duration::from_millis(duration));
-                    }) as ActionCallback)
+                    Some(Step::Wait(Duration::from_millis(*duration_ms)))
                 }
-                Action::Key { key, press } => {
-                    let vk = self.key_mapper.string_to_vk(key)?;
-                    let press = *press;
-                    let input = Arc::clone(&self.key_mapper);
-
-                    Some(Arc::new(move || {
-                        if press {
-                            input.key_down(vk);
-                        } else {
-                            input.key_up(vk);
-                        }
-                    }) as ActionCallback)
-                }
+                Action::Key { key, press } => Some(Step::Key {
+                    code: self.key_mapper.string_to_vk(key)?,
+                    press: *press,
+                }),
             })
             .collect()
     }
 
-    fn combine_actions(&self, actions: Vec<ActionCallback>) -> ActionCallback {
-        Arc::new(move || {
-            for action in &actions {
-                action();
-            }
-        })
+    pub fn unsupported_macros(&self) -> Vec<String> {
+        let macros = self.macros.read().unwrap();
+        let mut keys = self.unmapped_triggers.read().unwrap().clone();
+        keys.extend(
+            macros
+                .values()
+                .filter(|instance| instance.steps.is_none())
+                .map(|instance| self.trigger_key_str(&instance.trigger_key)),
+        );
+        keys.sort();
+        keys
     }
 
     fn load_macros(&self) {
@@ -753,6 +754,11 @@ impl MacroManager {
                         .insert(vk, instance.input_state());
                     macros.insert(vk, instance);
                 }
+            } else {
+                self.unmapped_triggers
+                    .write()
+                    .unwrap()
+                    .push(config.trigger_key);
             }
         }
 
@@ -770,6 +776,7 @@ impl MacroManager {
         let collections = self.collections.read().unwrap();
         let mut macros = self.macros.write().unwrap();
         self.input_states.write().unwrap().clear();
+        self.unmapped_triggers.write().unwrap().clear();
         for (_, mut instance) in macros.drain() {
             instance.input_enabled.store(false, Ordering::Release);
             instance.stop_repeat_thread();

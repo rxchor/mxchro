@@ -87,22 +87,33 @@ impl MacroManager {
                 }
                 Mode::Toggle => {
                     let mut state = instance.repeat_state.0.lock().unwrap();
-                    state.active = !state.active;
+                    if state.active {
+                        state.cancel();
+                    } else {
+                        state.active = true;
+                    }
                     log::debug!(
                         "Toggle macro state changed (vk={}, active={})",
                         vk,
                         state.active
                     );
-                    if state.active {
-                        instance.repeat_state.1.notify_one();
-                    }
+                    instance.repeat_state.1.notify_one();
                 }
             }
         } else if is_key_up && instance.mode == Mode::Hold {
             let mut state = instance.repeat_state.0.lock().unwrap();
             log::debug!("Hold macro deactivated (vk={})", vk);
-            state.active = false;
+            state.cancel();
+            instance.repeat_state.1.notify_one();
         }
         result
+    }
+
+    /// Cancel running input without changing what is persisted as enabled.
+    pub fn cancel_input(&self) {
+        for instance in self.input_states.read().unwrap().values() {
+            instance.repeat_state.0.lock().unwrap().cancel();
+            instance.repeat_state.1.notify_one();
+        }
     }
 }

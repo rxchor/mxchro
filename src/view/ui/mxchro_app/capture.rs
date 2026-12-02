@@ -71,6 +71,9 @@ impl MxchroApp {
                 self.sync_editor_interaction(cx);
             }
             Err(error) => self.notification_errors.push(text(match error {
+                CaptureError::Unavailable if self.passive_input.is_some() => {
+                    "capture.linux_unavailable"
+                }
                 CaptureError::Unavailable => "capture.unavailable",
                 CaptureError::Busy => "capture.busy",
             })),
@@ -135,7 +138,11 @@ impl MxchroApp {
                 }
                 None => self
                     .notification_errors
-                    .push(rust_i18n::t!("capture.unsupported", vk = vk).into_owned()),
+                    .push(if self.passive_input.is_some() {
+                        rust_i18n::t!("capture.linux_unsupported", code = vk).into_owned()
+                    } else {
+                        rust_i18n::t!("capture.unsupported", vk = vk).into_owned()
+                    }),
             }
         }
         cx.notify();

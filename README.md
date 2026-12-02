@@ -1,6 +1,6 @@
 # Mxchro
 
-A native **Windows** keyboard and mouse automation application, written in
+A native **Windows and Linux** keyboard and mouse automation application, written in
 **Rust + GPUI-KIT** and distributed as a single executable.
 
 Create Once/Hold/Toggle macros with key press, release and wait actions; organize
@@ -21,15 +21,16 @@ Package/crate: `mxchro`; release executable: `target/release/mxchro.exe`.
 Build without launching: `cargo build --release`.
 To generate the NSIS installer, see [packaging](docs/packaging.md).
 
+On Linux, see [device selection, permissions and build instructions](docs/linux.md).
+
 ## Data and safety
 
-The database and preferences default to `%APPDATA%/mxchro-native/`, or
-`./mxchro-native/` without APPDATA. Data from the original project is not imported.
+Windows uses `%APPDATA%/mxchro-native/`, or `./mxchro-native/` without APPDATA.
+Linux uses the XDG data and config directories. Data from the original project is not imported.
 **The inherited schema reset can delete data**: read
 [paths, overrides and precautions](docs/data.md) before using an existing database.
 
-New macros are saved disabled. Review their actions before enabling them;
-long waits still do not guarantee an immediate stop.
+New macros are saved disabled. Review their actions before enabling them.
 
 ## Documentation
 

@@ -28,8 +28,9 @@ impl FileSettingsRepository {
 
     pub fn configured_path() -> PathBuf {
         let configured = std::env::var_os("MXCHRO_SETTINGS_PATH");
-        let appdata = std::env::var_os("APPDATA");
-        resolve_path(configured.as_deref(), appdata.as_deref())
+        resolve_path(configured.as_deref(), || {
+            super::data_path::configured_directory(super::data_path::Location::Settings)
+        })
     }
 
     fn write(&self, settings: AppSettingsDTO) -> std::io::Result<()> {
@@ -63,11 +64,14 @@ impl FileSettingsRepository {
 }
 
 /// Keep relative paths relative to the launch directory; never move existing files.
-fn resolve_path(configured: Option<&OsStr>, appdata: Option<&OsStr>) -> PathBuf {
+fn resolve_path(
+    configured: Option<&OsStr>,
+    default_directory: impl FnOnce() -> PathBuf,
+) -> PathBuf {
     if let Some(path) = configured.filter(|path| !path.is_empty()) {
         return PathBuf::from(path);
     }
-    super::data_path::default_directory(appdata).join("settings.toml")
+    default_directory().join("settings.toml")
 }
 
 impl SettingsRepository for FileSettingsRepository {

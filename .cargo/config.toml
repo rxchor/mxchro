@@ -1,2 +1,2 @@
-[build]
+[target.'cfg(target_env = "msvc")']
 rustflags = ["-C", "link-arg=/VERBOSE:LIB"]

@@ -58,6 +58,7 @@ pub struct MacroForm {
     pub collection: Entity<AppSelectState>,
     pub disabled: bool,
     pub capture_enabled: bool,
+    pub passive_input: bool,
     pub on_action: EventHandler<MacroFormEvent>,
 }
 
@@ -174,7 +175,7 @@ impl RenderOnce for MacroForm {
                 field_column().child(
                     AppCheckBox::new(id, label)
                         .checked(option.get(&self.config))
-                        .disabled(self.disabled)
+                        .disabled(self.disabled || self.passive_input)
                         .on_change(move |checked, window, cx| {
                             on_action(&MacroFormEvent::SetOption(option, *checked), window, cx)
                         }),
@@ -182,18 +183,28 @@ impl RenderOnce for MacroForm {
             );
         }
         let on_action = self.on_action.clone();
-        form = form.child(options).child(
-            AppCheckBox::new("enabled", text("common.enabled"))
-                .checked(self.config.enabled)
-                .disabled(self.disabled)
-                .on_change(move |checked, window, cx| {
-                    on_action(
-                        &MacroFormEvent::SetOption(MacroOption::Enabled, *checked),
-                        window,
-                        cx,
-                    )
-                }),
-        );
+        form = form
+            .child(options)
+            .when(self.passive_input, |form| {
+                form.child(
+                    div()
+                        .text_sm()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(text("input.passive")),
+                )
+            })
+            .child(
+                AppCheckBox::new("enabled", text("common.enabled"))
+                    .checked(self.config.enabled)
+                    .disabled(self.disabled)
+                    .on_change(move |checked, window, cx| {
+                        on_action(
+                            &MacroFormEvent::SetOption(MacroOption::Enabled, *checked),
+                            window,
+                            cx,
+                        )
+                    }),
+            );
         form
     }
 }

@@ -36,6 +36,7 @@ impl MxchroApp {
                 draft,
                 self.data.keys.clone(),
                 self.key_capture.is_some(),
+                self.passive_input.is_some(),
                 cx,
             )
         });

@@ -25,6 +25,7 @@ pub(in crate::view::ui) struct EditorSession {
     draft: MacroDraft,
     keys: Vec<String>,
     capture_enabled: bool,
+    passive_input: bool,
     pending: bool,
     interaction_locked: bool,
     _subscriptions: Vec<Subscription>,
@@ -37,6 +38,7 @@ impl EditorSession {
         draft: MacroDraft,
         keys: Vec<String>,
         capture_enabled: bool,
+        passive_input: bool,
         cx: &mut Context<Self>,
     ) -> Self {
         let mut subscriptions = vec![cx.subscribe(&draft.actions_list, |this, _, event, cx| {
@@ -63,6 +65,7 @@ impl EditorSession {
             draft,
             keys,
             capture_enabled,
+            passive_input,
             pending: false,
             interaction_locked: false,
             _subscriptions: subscriptions,
@@ -200,6 +203,7 @@ impl Render for EditorSession {
             pending: self.pending,
             interaction_locked: self.interaction_locked,
             capture_enabled: self.capture_enabled,
+            passive_input: self.passive_input,
             on_action: Rc::new(cx.listener(Self::handle)),
         }
     }

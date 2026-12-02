@@ -34,6 +34,12 @@ pub fn text(key: &str) -> String {
 }
 
 pub fn key_label(key: &str) -> String {
+    #[cfg(target_os = "linux")]
+    match key {
+        "win_left" => return text("input.super_left"),
+        "win_right" => return text("input.super_right"),
+        _ => {}
+    }
     let readable = key.replace('_', " ");
     let mut chars = readable.chars();
     let readable = match chars.next() {

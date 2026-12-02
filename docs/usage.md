@@ -107,6 +107,6 @@ New macros are saved **disabled**. Review actions before enabling them. Avoid
 repetition without waits: Hold/Toggle can generate input very quickly. Hooks are
 global while editing; disable relevant macros before typing their triggers in the app.
 
-Long waits do not stop immediately, and inherited persistence/held-key release
+Waits can be interrupted on Linux. Inherited persistence and Windows held-key release
 limitations remain. See [validation](validation.md), [data](data.md) and
 [TODO](../TODO.md); do not use valuable data without backups.

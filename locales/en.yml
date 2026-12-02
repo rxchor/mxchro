@@ -37,8 +37,19 @@ capture:
   listening: Press and release one key or mouse button. Escape cancels. Capture ends after 10 seconds or when this window loses focus. The captured input will not activate a macro.
   unsupported: 'Unsupported key (VK %{vk}). The previous selection has been kept.'
   unavailable: Input capture is unavailable. Check that both keyboard and mouse hooks are installed and this window is focused.
+  linux_unavailable: Input capture requires an active window and available Linux input devices.
+  linux_unsupported: 'Unsupported Linux input code (%{code}). The previous selection has been kept.'
   busy: Another input capture is already running.
   timeout: Input capture timed out. The previous selection has been kept.
+input:
+  no_devices: Macros are paused. Set MXCHRO_INPUT_DEVICES to the devices Mxchro should listen to.
+  session_inactive: Macros are paused. A local, active and unlocked desktop session is required.
+  device_unavailable: Macros are paused. A selected input device is disconnected or cannot be read.
+  output_unavailable: Macros are paused. Mxchro could not open or write to /dev/uinput.
+  passive: On Linux, your original input reaches the desktop and Mxchro's simulated input never triggers a macro.
+  unsupported_macros: 'Macros with unsupported keys are saved but will not run: %{triggers}.'
+  super_left: Left Super
+  super_right: Right Super
 common:
   enabled: Enabled
   disabled: Disabled

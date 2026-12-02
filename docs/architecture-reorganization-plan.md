@@ -179,16 +179,16 @@ Keep the existing non-GPUI contracts for capture and window icons.
   plan with paths that actually shipped. From the tree it should be clear
   where to edit a screen, change macro execution, modify a repository,
   handle a request, or add a platform input adapter.
-- [x] Confirm that the native Linux build remains blocked independently of the
-  reorganization. Platform build changes are tracked in the
-  [Linux plan](linux-plan.md#1-build-and-open-the-ui-on-linux).
+- [x] Record the native Linux build blockers at the refactor baseline.
+  Their resolution is tracked in the
+  [Linux plan](linux-plan.md).
 - [ ] Run `cargo check --locked --all-targets`, `cargo test --locked` and
   the Windows-specific pixel and icon checks on Windows.
 
 ## Validation results
 
-- `cargo fmt --check` passes in the checkout. The direct Linux build still
-  reaches the existing MSVC `/VERBOSE:LIB` flag.
+- `cargo fmt --check` passed at the refactor baseline. At that point,
+  the direct Linux build still received the MSVC `/VERBOSE:LIB` flag.
 - In a temporary Linux copy with Win32 assembly disabled, `cargo check
   --locked --all-targets` and 73 unit/integration/architecture tests passed.
 - GPUI fixtures passed with fake input and temporary data: `checkbox_ui`,

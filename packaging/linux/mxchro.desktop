@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mxchro
+Comment=Keyboard and mouse macros
+Exec=mxchro
+Icon=mxchro
+StartupWMClass=mxchro
+Terminal=false
+Categories=Utility;

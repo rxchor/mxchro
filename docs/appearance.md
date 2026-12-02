@@ -32,6 +32,8 @@ a notification. No disk/hooks or changes to other windows, EXEs, pinned shortcut
 
 `settings_ui` checks icons/ownership; final taskbar/pinned appearance still needs
 manual review. ICO generation: [packaging](packaging.md).
+Linux uses the base monochrome icon for the desktop launcher and window
+association. The in-app logo still follows the selected preference.
 
 ## TOML preferences
 

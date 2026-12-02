@@ -569,6 +569,7 @@ impl Render for Probe {
                     .p_6()
                     .child(MacroEditorPage {
                         capture_enabled: false,
+                        passive_input: false,
                         interaction_locked: false,
                         draft: self.draft.clone(),
                         pending: false,

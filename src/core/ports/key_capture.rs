@@ -19,6 +19,7 @@ pub enum CaptureOutcome {
 /// The source intercepts captured physical input before macro execution. Polling
 /// resolves its catalog name after release; cancellation is scoped to its token.
 pub trait KeyCaptureBackend: Send + Sync {
+    fn set_window_active(&self, _active: bool) {}
     fn start(&self) -> Result<CaptureSession, CaptureError>;
     fn poll(&self, session: CaptureSession) -> Option<CaptureOutcome>;
     fn cancel(&self, session: CaptureSession);

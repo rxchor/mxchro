@@ -10,6 +10,7 @@ pub enum Query {
 
 #[derive(Default)]
 pub struct Snapshot {
+    pub unsupported_macros: Vec<String>,
     pub hotkey_issues: Vec<HotkeyIssueDTO>,
     pub macros: Vec<MacroDTO>,
     pub collections: Vec<CollectionDTO>,
@@ -20,6 +21,7 @@ pub fn snapshot(macros: &MacroManager, collections: &CollectionManager) -> Snaps
     let mut configs = macros.list_macros();
     configs.sort_by(|a, b| a.trigger_key.cmp(&b.trigger_key));
     Snapshot {
+        unsupported_macros: macros.unsupported_macros(),
         hotkey_issues: macros.hotkey_issues(),
         macros: configs,
         collections: collections.list_collections(),

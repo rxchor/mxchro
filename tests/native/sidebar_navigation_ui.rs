@@ -17,6 +17,7 @@ use std::{sync::mpsc, time::Duration};
 mod dialog;
 #[path = "support/settings_bus.rs"]
 mod settings_bus;
+#[cfg(windows)]
 #[path = "support/window_capture.rs"]
 mod window_capture;
 
@@ -40,6 +41,7 @@ fn update(completed: bool, editor: Option<MacroEditDTO>, error: Option<CommandEr
         error,
         saved: false,
         snapshot: Snapshot {
+            unsupported_macros: Vec::new(),
             keys: vec!["A".into(), "F6".into()],
             hotkey_issues: vec![],
             macros: vec![MacroDTO {
@@ -127,7 +129,12 @@ async fn settle(cx: &mut AsyncApp) {
         .await;
 }
 
-async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> window_capture::Capture {
+#[cfg(windows)]
+type Scene = window_capture::Capture;
+#[cfg(not(windows))]
+struct Scene;
+
+async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Scene {
     cx.update_window(handle, |_, window, cx| {
         window.dispatch_event(
             MouseMoveEvent {
@@ -142,7 +149,14 @@ async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> window_capture::Ca
     })
     .unwrap();
     settle(cx).await;
-    window_capture::pixels()
+    #[cfg(windows)]
+    {
+        window_capture::pixels()
+    }
+    #[cfg(not(windows))]
+    {
+        Scene
+    }
 }
 
 fn save(
@@ -172,18 +186,23 @@ fn main() {
         updates.send(update(false, None, None)).unwrap();
         cx.spawn(async move |cx| {
             settle(cx).await;
-            let home = scene(handle, cx).await;
+            let _home = scene(handle, cx).await;
             click(handle, 1080., 48., cx); // New macro, not an injected edit detail.
             settle(cx).await;
-            let creating = scene(handle, cx).await;
+            let _creating = scene(handle, cx).await;
+            #[cfg(windows)]
             let excluded = &[(250, 0, 1160, 780), (0, 700, 250, 780)];
-            assert!(!home.same_outside(&creating, excluded), "All remained selected while creating");
+            #[cfg(windows)]
+            assert!(!_home.same_outside(&_creating, excluded), "All remained selected while creating");
             click(handle, 208., 750., cx);
-            let settings = scene(handle, cx).await;
-            assert!(creating.same_outside(&settings, excluded), "a filter was selected in the editor");
+            let _settings = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_creating.same_outside(&_settings, excluded), "a filter was selected in the editor");
             click(handle, 1100., 40., cx); // Back from Settings preserves draft.
             settle(cx).await;
-            assert!(creating.same_outside(&scene(handle, cx).await, excluded));
+            let _returned = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_creating.same_outside(&_returned, excluded));
             assert!(requests.try_recv().is_err(), "opening/navigating wrote to backend");
 
             for (x, y, expected_collection) in [(80., 72., None), (80., 116., None), (80., 210., Some("work"))] {
@@ -191,7 +210,9 @@ fn main() {
                 updates.send(update(false, Some(editing()), None)).unwrap();
                 settle(cx).await;
                 scroll(handle, false, cx);
-                assert!(creating.same_outside(&scene(handle, cx).await, excluded), "editing retained a sidebar filter selection");
+                let _editing = scene(handle, cx).await;
+                #[cfg(windows)]
+                assert!(_creating.same_outside(&_editing, excluded), "editing retained a sidebar filter selection");
                 click(handle, x, y, cx);
                 settle(cx).await;
                 assert!(requests.try_recv().is_err(), "leaving the draft submitted a command");
@@ -245,7 +266,9 @@ fn main() {
             assert!(requests.try_recv().is_err());
             click(handle, 947., 230., cx);
             assert!(matches!(requests.try_recv(), Ok(Request::Query(Query::EditMacro(key))) if key == "F6"), "confirmation allowed sidebar navigation underneath");
-            println!("Sidebar navigation passed: no selected filters in create/edit, Settings retains draft, all three filters discard without saving, correct new-macro collection, pending save/query/refresh guards and confirmation overlay. No hooks or real data.");
+            #[cfg(windows)]
+            println!("Sidebar pixel checks passed: no selected filters in create/edit.");
+            println!("Sidebar navigation passed: Settings retains draft, all three filters discard without saving, correct new-macro collection, pending save/query/refresh guards and confirmation overlay. No hooks or real data.");
             cx.update(|cx| cx.quit());
         }).detach();
     });

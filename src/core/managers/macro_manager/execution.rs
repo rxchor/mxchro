@@ -1,6 +1,17 @@
 //! Lifecycle of the persistent per-macro execution thread. No repositories or UI.
 use super::*;
 
+impl RepeatState {
+    pub(super) fn cancel(&mut self) {
+        self.active = false;
+        self.generation = self.generation.wrapping_add(1);
+    }
+
+    fn running(&self, generation: u64) -> bool {
+        self.active && !self.should_stop && self.generation == generation
+    }
+}
+
 impl MacroInstance {
     pub(super) fn input_state(&self) -> MacroInputState {
         MacroInputState {
@@ -24,7 +35,8 @@ impl MacroInstance {
         }
         log::debug!("Enabling macro (vk={})", self.trigger_key);
         self.spawn_repeat_thread();
-        self.input_enabled.store(true, Ordering::Release);
+        self.input_enabled
+            .store(self.executable(), Ordering::Release);
     }
 
     pub fn disable(&mut self) {
@@ -34,14 +46,22 @@ impl MacroInstance {
         self.stop_repeat_thread();
     }
 
+    fn executable(&self) -> bool {
+        self.steps.as_ref().is_some_and(|steps| !steps.is_empty())
+    }
+
     pub(super) fn spawn_repeat_thread(&mut self) {
+        if !self.executable() {
+            return;
+        }
         let mut handle = self.thread_handle.lock().unwrap();
         if handle.is_some() {
             log::trace!("Repeat thread already exists (vk={})", self.trigger_key);
             return;
         }
         let repeat_state = self.repeat_state.clone();
-        let action = self.action.clone();
+        let steps = Arc::clone(self.steps.as_ref().unwrap());
+        let output = Arc::clone(&self.output);
         let mode = self.mode.clone();
         let trigger_key = self.trigger_key;
         log::info!(
@@ -50,73 +70,34 @@ impl MacroInstance {
             mode
         );
         *handle = Some(std::thread::spawn(move || {
-            log::debug!(
-                "Repeat thread started (vk={}, mode={:?})",
-                trigger_key,
-                mode
-            );
+            let (lock, wake) = &*repeat_state;
             loop {
-                let (lock, cvar) = &*repeat_state;
-                {
-                    let mut state = lock.lock().unwrap();
-                    while !state.active && !state.should_stop {
-                        state = cvar.wait(state).unwrap();
-                    }
+                let generation = {
+                    let mut state = wake
+                        .wait_while(lock.lock().unwrap(), |state| {
+                            !state.active && !state.should_stop
+                        })
+                        .unwrap();
                     if state.should_stop {
-                        log::debug!(
-                            "Repeat thread stopping (vk={}, should_stop=true)",
-                            trigger_key
-                        );
                         break;
                     }
                     state.is_executing = true;
-                    log::trace!("Repeat thread activated (vk={})", trigger_key);
+                    state.generation
+                };
+                while run_steps(
+                    &steps,
+                    &repeat_state,
+                    generation,
+                    output.as_ref(),
+                    trigger_key,
+                ) && mode != Mode::Once
+                {}
+                output.release_output(trigger_key);
+                let mut state = lock.lock().unwrap();
+                if state.generation == generation {
+                    state.active = false;
                 }
-                match mode {
-                    Mode::Once => {
-                        log::debug!("Executing Once action (vk={})", trigger_key);
-                        action();
-                        let mut state = lock.lock().unwrap();
-                        state.active = false;
-                        state.is_executing = false;
-                        log::trace!("Once execution completed (vk={})", trigger_key);
-                    }
-                    Mode::Hold | Mode::Toggle => {
-                        let mut iteration = 0;
-                        loop {
-                            {
-                                let state = lock.lock().unwrap();
-                                if !state.active || state.should_stop {
-                                    break;
-                                }
-                            }
-                            iteration += 1;
-                            if iteration == 1 || iteration % 100 == 0 {
-                                log::trace!("Repeat iteration {} (vk={})", iteration, trigger_key);
-                            }
-                            action();
-                            {
-                                let state = lock.lock().unwrap();
-                                if !state.active || state.should_stop {
-                                    break;
-                                }
-                            }
-                        }
-                        log::debug!(
-                            "Repeat loop ended after {} iterations (vk={})",
-                            iteration,
-                            trigger_key
-                        );
-                        lock.lock().unwrap().is_executing = false;
-                    }
-                }
-                if lock.lock().unwrap().should_stop {
-                    log::debug!(
-                        "Repeat thread exiting (vk={}, should_stop=true)",
-                        trigger_key
-                    );
-                    break;
-                }
+                state.is_executing = false;
             }
             log::debug!("Repeat thread terminated (vk={})", trigger_key);
         }));
@@ -127,7 +108,7 @@ impl MacroInstance {
         {
             let (lock, cvar) = &*self.repeat_state;
             let mut state = lock.lock().unwrap();
-            state.active = false;
+            state.cancel();
             state.should_stop = true;
             cvar.notify_one();
         }
@@ -145,4 +126,41 @@ impl MacroInstance {
             log::trace!("No repeat thread to stop (vk={})", self.trigger_key);
         }
     }
+}
+
+fn run_steps(
+    steps: &[Step],
+    repeat_state: &(Mutex<RepeatState>, Condvar),
+    generation: u64,
+    output: &dyn InputBackend,
+    owner: u16,
+) -> bool {
+    let (lock, wake) = repeat_state;
+    if !lock.lock().unwrap().running(generation) {
+        return false;
+    }
+    let interruptible = output.interruptible_sequences();
+    for step in steps {
+        if interruptible && !lock.lock().unwrap().running(generation) {
+            return false;
+        }
+        match *step {
+            Step::Wait(duration) if interruptible => {
+                let state = lock.lock().unwrap();
+                let (state, _) = wake
+                    .wait_timeout_while(state, duration, |state| state.running(generation))
+                    .unwrap();
+                if !state.running(generation) {
+                    return false;
+                }
+            }
+            Step::Wait(duration) => std::thread::sleep(duration),
+            Step::Key { code, press } => {
+                if !output.emit(owner, code, press) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }

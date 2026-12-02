@@ -14,7 +14,10 @@ The database and preferences share a default directory but remain independent:
   macros.polodb/     # PoloDB storage
 ```
 
-Without APPDATA, or when it is empty: `./mxchro-native/`. The helper is
+On Windows without APPDATA, or when it is empty: `./mxchro-native/`.
+On Linux, settings use `$XDG_CONFIG_HOME/mxchro-native/settings.toml`
+and the database uses `$XDG_DATA_HOME/mxchro-native/macros.polodb/`.
+The fallbacks are `~/.config` and `~/.local/share`, respectively. The helper is
 `src/core/persistence/data_path.rs`; preferences are never stored in PoloDB.
 `.env` is loaded optionally; see [`.env.example`](../.env.example).
 

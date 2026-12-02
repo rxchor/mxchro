@@ -17,7 +17,9 @@ methods live alongside the fixtures. Pending work is tracked in `TODO.md`.
   Capture reports unavailability when attempted without both hooks.
 - Some inherited CRUD operations hide persistence failures in logs. UI success
   means application acceptance, not a new guarantee of disk persistence.
-- Long waits lack immediate cancellation, and releasing held keys needs improvement.
+- On Linux, waits are interruptible and the backend releases its owned virtual
+  keys when sequences stop. Windows still finishes the current sequence, and
+  automatic held-key cleanup remains pending.
 - Reset on missing/invalid/different schema and some metadata failures is
   destructive; never test with valuable data: [data](data.md).
 - Real NSIS installation/upgrade/uninstallation testing remains pending,

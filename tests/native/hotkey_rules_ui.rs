@@ -43,6 +43,7 @@ impl Render for Probe {
                 collection: self.draft.collection.clone(),
                 disabled: self.disabled,
                 capture_enabled: false,
+                passive_input: false,
                 on_action: Rc::new(cx.listener(|this, event, window, cx| {
                     if let MacroFormEvent::ClearHotkey = event {
                         this.clears += 1;

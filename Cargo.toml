@@ -68,6 +68,8 @@ log = "0.4"
 env_logger = "0.11"
 dotenvy = "0.15.7"
 toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
 resvg = { version = "0.50.0", default-features = false }
 windows = { version = "0.62.1", features = [
@@ -79,6 +81,12 @@ windows = { version = "0.62.1", features = [
     "Win32_System_Threading",
     "Win32_UI_HiDpi",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.13.2"
+image = { version = "0.25", default-features = false, features = ["png"] }
+libc = "0.2"
+zbus = "5.19.0"
 
 [build-dependencies]
 image = { version = "0.25", default-features = false, features = [

@@ -5,6 +5,7 @@ use crate::view::ui::{
         name::{CollectionNameDraft, CollectionNameTarget},
     },
     components::{
+        AppNotice, NoticeKind,
         collection_name_popover::CollectionNameEvent,
         collection_sidebar::{CollectionSidebar, SidebarEvent},
         collection_toolbar::CollectionEvent,
@@ -22,7 +23,7 @@ use crate::{
     core::{
         commands::Command,
         dto::MacroEditDTO,
-        ports::{CaptureSession, KeyCaptureBackend, WindowIconBackend},
+        ports::{CaptureSession, InputStatus, KeyCaptureBackend, WindowIconBackend},
         queries::{Query, Snapshot},
         request::Request,
     },
@@ -34,7 +35,7 @@ use gpui_kit::{
 };
 use std::{
     rc::Rc,
-    sync::{Arc, mpsc::TryRecvError},
+    sync::{Arc, Mutex, mpsc::TryRecvError},
     time::Duration,
 };
 mod backend;
@@ -60,6 +61,8 @@ pub struct MxchroApp {
     window_icon: Option<Box<dyn WindowIconBackend>>,
     window_icon_path: Option<&'static str>,
     key_capture: Option<Arc<dyn KeyCaptureBackend>>,
+    passive_input: Option<Arc<Mutex<InputStatus>>>,
+    input_status: InputStatus,
     capture: Option<ActiveCapture>,
     capture_notification: Option<CaptureSession>,
     data: Snapshot,
@@ -93,7 +96,11 @@ impl MxchroApp {
         crate::view::theme::apply(settings.current.theme, cx);
         let notification_errors = settings.error.clone().into_iter().collect();
         cx.observe_window_activation(window, |this, window, cx| {
-            if !window.is_window_active() && this.capture.is_some() {
+            let active = window.is_window_active();
+            if let Some(backend) = &this.key_capture {
+                backend.set_window_active(active);
+            }
+            if !active && this.capture.is_some() {
                 this.cancel_capture(cx);
                 cx.notify();
             }
@@ -144,6 +151,8 @@ impl MxchroApp {
             window_icon,
             window_icon_path: None,
             key_capture: None,
+            passive_input: None,
+            input_status: InputStatus::Starting,
             capture: None,
             capture_notification: None,
             data: Snapshot::default(),
@@ -166,6 +175,12 @@ impl MxchroApp {
         };
         app.sync_window_icon();
         app
+    }
+
+    pub fn with_passive_input(mut self, status: Arc<Mutex<InputStatus>>) -> Self {
+        self.input_status = *status.lock().unwrap();
+        self.passive_input = Some(status);
+        self
     }
 }
 
@@ -202,6 +217,25 @@ impl Render for MxchroApp {
             .flex()
             .flex_col()
             .gap_4();
+        if self.passive_input.is_some() {
+            let warning = match self.input_status {
+                InputStatus::Starting | InputStatus::Ready => None,
+                InputStatus::NoDevices => Some(text("input.no_devices")),
+                InputStatus::SessionInactive => Some(text("input.session_inactive")),
+                InputStatus::DeviceUnavailable => Some(text("input.device_unavailable")),
+                InputStatus::OutputUnavailable => Some(text("input.output_unavailable")),
+            };
+            if let Some(message) = warning {
+                main = main.child(AppNotice::new(message, NoticeKind::Error));
+            }
+        }
+        if !self.data.unsupported_macros.is_empty() {
+            let triggers = self.data.unsupported_macros.join(", ");
+            main = main.child(AppNotice::new(
+                rust_i18n::t!("input.unsupported_macros", triggers = triggers).into_owned(),
+                NoticeKind::Error,
+            ));
+        }
         if !self.data.hotkey_issues.is_empty() {
             main = main.child(HotkeyWarnings {
                 issues: self.data.hotkey_issues.clone(),

@@ -18,6 +18,8 @@ Each check opens a separate window and exits automatically. No real backend,
 database, hooks or OS input injection: clicks are dispatched only to its GPUI
 window. `settings_ui` is the storage exception: it uses an exclusive temporary
 preferences file, never APPDATA or a macro database.
+On Linux, the same examples run their interaction checks; Win32 screenshot
+and native icon assertions run only on Windows.
 
 The collection hotkey fixture checks the real toolbar/selector: rendering,
 `disabled`, clearing by click, dropdown selection, authoritative restoration after

@@ -40,10 +40,13 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::with_input(Arc::new(FakeInput))
+    }
+
+    fn with_input(input: Arc<dyn InputBackend>) -> Self {
         let repositories = memory::repositories();
         let macros = Arc::new(RwLock::new(HashMap::new()));
         let hotkeys = Arc::new(RwLock::new(HashMap::new()));
-        let input: Arc<dyn InputBackend> = Arc::new(FakeInput);
         let collection_manager = Arc::new(CollectionManager::new(
             Arc::new(RwLock::new(HashMap::new())),
             Arc::clone(&macros),
@@ -101,6 +104,104 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         self.managers.macro_manager.clear_macros();
     }
+}
+
+#[test]
+fn cancelling_a_wait_releases_output_and_leaves_the_macro_enabled() {
+    struct RecordingInput(mpsc::Sender<(u16, Option<(u16, bool)>)>);
+
+    impl InputBackend for RecordingInput {
+        fn string_to_vk(&self, key: &str) -> Option<u16> {
+            FakeInput.string_to_vk(key)
+        }
+        fn vk_to_string(&self, key: &u16) -> Option<&str> {
+            match key {
+                65 => Some("A"),
+                66 => Some("B"),
+                _ => None,
+            }
+        }
+        fn strings_vec(&self) -> Vec<String> {
+            FakeInput.strings_vec()
+        }
+        fn key_down(&self, _: u16) {}
+        fn key_up(&self, _: u16) {}
+        fn emit(&self, owner: u16, code: u16, press: bool) -> bool {
+            self.0.send((owner, Some((code, press)))).is_ok()
+        }
+        fn release_output(&self, owner: u16) {
+            let _ = self.0.send((owner, None));
+        }
+        fn interruptible_sequences(&self) -> bool {
+            true
+        }
+    }
+
+    let (send, receive) = mpsc::channel();
+    let f = Fixture::with_input(Arc::new(RecordingInput(send)));
+    let manager = &f.managers.macro_manager;
+    let mut definition = legacy_macro("A", "F6", None);
+    definition.toggle_enabled_hotkey = None;
+    definition.enabled = true;
+    definition.mode = Mode::Toggle;
+    definition.actions = vec![
+        Action::Key {
+            key: "B".into(),
+            press: true,
+        },
+        Action::Wait { duration_ms: 5_000 },
+        Action::Key {
+            key: "B".into(),
+            press: false,
+        },
+    ];
+    assert!(manager.add_macro(definition));
+    manager.process_key_event(65, true, false, false);
+    let timeout = Duration::from_secs(1);
+    assert_eq!(receive.recv_timeout(timeout), Ok((65, Some((66, true)))));
+    manager.cancel_input();
+    assert_eq!(receive.recv_timeout(timeout), Ok((65, None)));
+    f.assert_enabled("A", true);
+}
+
+#[test]
+fn legacy_unsupported_actions_never_run_a_partial_sequence() {
+    let repositories = memory::repositories();
+    let mut config = legacy_macro("A", "F6", None);
+    config.enabled = true;
+    config.actions = vec![
+        Action::Key {
+            key: "B".into(),
+            press: true,
+        },
+        Action::Key {
+            key: "unknown".into(),
+            press: false,
+        },
+    ];
+    repositories.macro_repo.insert(&config).unwrap();
+    repositories
+        .macro_repo
+        .insert(&legacy_macro("unknown", "F6", None))
+        .unwrap();
+    let managers = Managers::new(Arc::new(FakeInput), repositories.clone());
+    assert_eq!(
+        managers.macro_manager.unsupported_macros(),
+        ["A", "unknown"]
+    );
+    assert!(
+        !managers
+            .macro_manager
+            .process_key_event(65, true, false, false)
+            .should_block
+    );
+    assert!(matches!(
+        managers.macro_manager.get_macro("A").unwrap().actions.as_slice(),
+        [Action::Key { key: first, press: true }, Action::Key { key: last, press: false }]
+            if first == "B" && last == "unknown"
+    ));
+    assert_eq!(repositories.macro_repo.load_all().len(), 2);
+    managers.macro_manager.clear_macros();
 }
 
 #[test]

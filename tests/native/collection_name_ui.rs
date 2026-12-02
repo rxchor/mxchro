@@ -21,6 +21,7 @@ fn update(completed: bool, error: Option<CommandError>, name: &str) -> Update {
         editor: None,
         saved: false,
         snapshot: Snapshot {
+            unsupported_macros: Vec::new(),
             collections: vec![
                 CollectionDTO {
                     id: "work".into(),

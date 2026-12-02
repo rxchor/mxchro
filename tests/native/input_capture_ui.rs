@@ -21,8 +21,16 @@ use std::{
 #[path = "support/settings_bus.rs"]
 mod settings_bus;
 #[allow(dead_code)]
+#[cfg(windows)]
 #[path = "support/window_capture.rs"]
 mod window_capture;
+
+fn capture_pixels_if_requested() {
+    #[cfg(windows)]
+    if std::env::var_os("MXCHRO_CAPTURE_DIR").is_some() {
+        window_capture::pixels();
+    }
+}
 
 #[derive(Default)]
 struct FakeState {
@@ -83,6 +91,7 @@ impl KeyCaptureBackend for FakeCapture {
 
 fn snapshot() -> Snapshot {
     Snapshot {
+        unsupported_macros: Vec::new(),
         hotkey_issues: vec![],
         macros: vec![MacroDTO {
             trigger_key: "F6".into(),
@@ -202,9 +211,7 @@ fn save(
     cx: &mut AsyncApp,
 ) -> SaveMacroDTO {
     scroll(handle, true, cx);
-    if std::env::var_os("MXCHRO_CAPTURE_DIR").is_some() {
-        window_capture::pixels();
-    }
+    capture_pixels_if_requested();
     click(handle, 1015., 740., cx);
     match requests
         .try_recv()
@@ -235,7 +242,7 @@ fn main() {
             assert!(matches!(requests.try_recv(), Ok(Request::Query(Query::EditMacro(_)))));
             updates.send(update(Some(editing()), true)).unwrap();
             settle(cx).await;
-            if std::env::var_os("MXCHRO_CAPTURE_DIR").is_some() { window_capture::pixels(); }
+            capture_pixels_if_requested();
 
             for error in [CaptureError::Unavailable, CaptureError::Busy] {
                 capture.fail_next(error);
@@ -321,7 +328,7 @@ fn main() {
             settle(cx).await;
             assert!(cx.update_window(handle, |_, window, _| window.is_window_active()).unwrap(), "fixture window did not regain focus");
             scroll(handle, false, cx);
-            if std::env::var_os("MXCHRO_CAPTURE_DIR").is_some() { window_capture::pixels(); }
+            capture_pixels_if_requested();
             click(handle, 676., 147., cx);
             assert!(capture.active());
             cx.background_executor().timer(Duration::from_millis(10_300)).await;
@@ -355,7 +362,7 @@ fn main() {
             click(handle, 80., 210., cx);
             settle(cx).await;
             assert!(!capture.active(), "sidebar navigation kept the editor capture alive");
-            if std::env::var_os("MXCHRO_CAPTURE_DIR").is_some() { window_capture::pixels(); }
+            capture_pixels_if_requested();
             click(handle, 618., 197., cx);
             assert!(capture.active(), "collection capture button missed");
             capture.finish(CaptureOutcome::Key { vk: 65, key: Some("A".into()) });

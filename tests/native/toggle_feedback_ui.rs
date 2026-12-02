@@ -15,11 +15,13 @@ use mxchro::{
 use std::{sync::mpsc, time::Duration};
 #[path = "support/settings_bus.rs"]
 mod settings_bus;
+#[cfg(windows)]
 #[path = "support/window_capture.rs"]
 mod window_capture;
 
 fn snapshot(enabled: bool) -> Snapshot {
     Snapshot {
+        unsupported_macros: Vec::new(),
         hotkey_issues: Vec::new(),
         macros: ["F6", "F7"]
             .into_iter()
@@ -92,7 +94,12 @@ fn draw(handle: AnyWindowHandle, cx: &mut AsyncApp) {
 
 /// Compare native client pixels, not a render count or an FPS estimate.
 /// Move off the button so ordinary hover/pressed changes do not affect the result.
-async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> window_capture::Capture {
+#[cfg(windows)]
+type Scene = window_capture::Capture;
+#[cfg(not(windows))]
+struct Scene;
+
+async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Scene {
     cx.update_window(handle, |_, window, cx| {
         window.dispatch_event(
             MouseMoveEvent {
@@ -109,7 +116,14 @@ async fn scene(handle: AnyWindowHandle, cx: &mut AsyncApp) -> window_capture::Ca
     cx.background_executor()
         .timer(Duration::from_millis(70))
         .await;
-    window_capture::pixels()
+    #[cfg(windows)]
+    {
+        window_capture::pixels()
+    }
+    #[cfg(not(windows))]
+    {
+        Scene
+    }
 }
 
 fn main() {
@@ -126,17 +140,21 @@ fn main() {
         updates.send(Update { request_completed: false, snapshot: snapshot(false), error: None, saved: false, editor: None }).unwrap();
         cx.spawn(async move |cx| {
             cx.background_executor().timer(Duration::from_millis(150)).await;
-            let idle = scene(handle, cx).await;
+            let _idle = scene(handle, cx).await;
             click(handle, 1006., 230., cx);
             assert!(matches!(requests.try_recv(), Ok(Request::Command(Command::SetMacroEnabled(key, true))) if key == "F6"), "macro toggle click missed");
-            assert!(idle == scene(handle, cx).await, "a pending macro toggle changed idle pixels");
+            let _pending = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_idle == _pending, "a pending macro toggle changed idle pixels");
             // Slow reply: the stable-looking controls must still be disabled.
             click(handle, 1006., 230., cx);
             click(handle, 1006., 359., cx);
             click(handle, 1080., 48., cx);
             assert!(requests.try_recv().is_err(), "pending controls submitted another command");
             cx.background_executor().timer(Duration::from_millis(150)).await;
-            assert!(idle == scene(handle, cx).await, "pending presentation changed during a slow reply");
+            let _slow_reply = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_idle == _slow_reply, "pending presentation changed during a slow reply");
             updates.send(Update { request_completed: true, snapshot: snapshot(true), error: None, saved: false, editor: None }).unwrap();
             cx.background_executor().timer(Duration::from_millis(120)).await;
             click(handle, 1006., 230., cx);
@@ -146,18 +164,22 @@ fn main() {
 
             // Select Work, then exercise the collection toolbar and its select.
             click(handle, 100., 224., cx);
-            let idle = scene(handle, cx).await;
+            let _idle = scene(handle, cx).await;
             click(handle, 350., 118., cx);
             assert!(matches!(requests.try_recv(), Ok(Request::Command(Command::SetCollectionEnabled(id, true))) if id == "work"), "collection toggle click missed");
             // GPUI's disabled select retains muted text/clear-icon styling, even
             // with its surface stabilized. Only these two tiny glyph regions may
             // differ; buttons, input surface, list and surrounding UI must match.
-            assert!(idle.same_outside(&scene(handle, cx).await, &[(282, 190, 298, 205), (609, 190, 626, 205)]), "a pending collection toggle changed unrelated pixels");
+            let _pending = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_idle.same_outside(&_pending, &[(282, 190, 298, 205), (609, 190, 626, 205)]), "a pending collection toggle changed unrelated pixels");
             click(handle, 350., 118., cx);
             assert!(requests.try_recv().is_err());
             updates.send(Update { request_completed: true, snapshot: snapshot(false), error: Some(CommandError::OperationFailed), saved: false, editor: None }).unwrap();
             cx.background_executor().timer(Duration::from_millis(120)).await;
-            assert!(idle != scene(handle, cx).await, "the error was not presented");
+            let _rejected = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_idle != _rejected, "the error was not presented");
             // Toasts overlay the page; unlike the previous banner they do not move it.
             click(handle, 350., 118., cx);
             assert!(matches!(requests.try_recv(), Ok(Request::Command(Command::SetCollectionEnabled(id, true))) if id == "work"), "rejected command did not restore the controls and authoritative value");
@@ -167,8 +189,9 @@ fn main() {
             }).unwrap();
             cx.background_executor().timer(Duration::from_millis(250)).await;
             cx.background_executor().timer(Duration::from_millis(120)).await;
-            let recovered = scene(handle, cx).await;
-            assert!(idle == recovered, "the UI did not recover after the rejected command");
+            let _recovered = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_idle == _recovered, "the UI did not recover after the rejected command");
             // Cards send an ID query, not an entity or the full action sequence.
             click(handle, 964., 326., cx);
             assert!(matches!(requests.try_recv(), Ok(Request::Query(Query::EditMacro(key))) if key == "F6"));
@@ -180,16 +203,24 @@ fn main() {
                 collection_id: Some("work".into()), toggle_enabled_hotkey: None,
             }) }).unwrap();
             cx.background_executor().timer(Duration::from_millis(120)).await;
-            assert!(recovered != scene(handle, cx).await, "detail response did not open the editor");
+            let _editor = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_recovered != _editor, "detail response did not open the editor");
             updates.send(Update { request_completed: true, snapshot: snapshot(false), error: None, saved: true, editor: None }).unwrap();
             cx.background_executor().timer(Duration::from_millis(120)).await;
-            assert!(recovered == scene(handle, cx).await, "accepted save did not return to the DTO list");
+            let _saved = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_recovered == _saved, "accepted save did not return to the DTO list");
             drop(updates);
             cx.background_executor().timer(Duration::from_millis(120)).await;
-            assert!(recovered != scene(handle, cx).await, "backend disconnection must not keep the quiet pending styling");
+            let _disconnected = scene(handle, cx).await;
+            #[cfg(windows)]
+            assert!(_recovered != _disconnected, "backend disconnection must not keep the quiet pending styling");
             click(handle, 350., 182., cx);
             assert!(requests.try_recv().is_err(), "a disconnected backend must leave controls disabled");
-            println!("Native checks passed: stable toggle feedback, duplicate blocking, edit-by-ID query and detail DTO, accepted-save return, rejection/recovery and disconnection. No real input or hooks.");
+            #[cfg(windows)]
+            println!("Toggle pixel checks passed: stable pending styling, editor and accepted-save return.");
+            println!("Native checks passed: duplicate blocking, edit-by-ID query, rejection/recovery and disconnection. No real input or hooks.");
             cx.update(|cx| cx.quit());
         }).detach();
     });

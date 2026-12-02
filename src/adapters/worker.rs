@@ -39,6 +39,7 @@ pub(crate) fn run(
     }
     loop {
         match commands.recv_timeout(Duration::from_millis(100)) {
+            Ok(Request::Shutdown) => break,
             Ok(Request::Command(command)) => {
                 let result = commands::execute(macros, collections, command);
                 let saved = matches!(result, Ok(CommandOutcome::MacroSaved));
